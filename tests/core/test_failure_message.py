@@ -1,0 +1,232 @@
+"""Tests for the plain-text message of a failed check."""
+
+import re
+from collections import deque
+
+import pytest
+
+from stepline._core.failure import Failure
+from stepline._core.failure_message import format_failure
+
+
+def test_message_shows_headline_and_tree_for_a_check_with_an_expected_value() -> None:
+    """A check with an expected value gives a headline and a tree that compares the expected and the actual value."""
+    failure = Failure(check="to be equal to", actual=404, expected=200)
+
+    assert format_failure(failure=failure) == "\n".join(
+        ["expected 404 to be equal to 200", "├─ expected  200", "╰─ actual    404"]
+    )
+
+
+def test_message_starts_with_the_description() -> None:
+    """The description comes first in the headline, followed by a colon."""
+    failure = Failure(check="to be equal to", actual=404, expected=200, description="status code")
+
+    assert format_failure(failure=failure) == "\n".join(
+        ["status code: expected 404 to be equal to 200", "├─ expected  200", "╰─ actual    404"]
+    )
+
+
+@pytest.mark.parametrize(
+    "description",
+    [
+        pytest.param(None, id="none"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_message_has_no_description_prefix_without_a_description(description: str | None) -> None:
+    """
+    The headline starts directly with "expected" if there is no description or an empty one.
+
+    Args:
+        description: A missing or empty description.
+    """
+    failure = Failure(check="to be equal to", actual=404, expected=200, description=description)
+
+    assert format_failure(failure=failure) == "\n".join(
+        ["expected 404 to be equal to 200", "├─ expected  200", "╰─ actual    404"]
+    )
+
+
+def test_message_is_only_the_headline_without_an_expected_value() -> None:
+    """A check without an expected value gives only the headline, without a tree."""
+    failure = Failure(check="to be positive", actual=-2)
+    message = format_failure(failure=failure)
+
+    assert message == "expected -2 to be positive"
+
+
+@pytest.mark.parametrize(
+    "expected",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(False, id="false"),
+        pytest.param(None, id="none"),
+        pytest.param("", id="empty"),
+    ],
+)
+def test_message_keeps_the_tree_for_falsy_expected_values(expected: object) -> None:
+    """
+    A falsy expected value is a real expected value and still gets the tree.
+
+    Args:
+        expected: A falsy expected value like `0` or `None`.
+    """
+    failure = Failure(check="to be equal to", actual=404, expected=expected)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [f"expected 404 to be equal to {expected!r}", f"├─ expected  {expected!r}", "╰─ actual    404"]
+    )
+
+
+def test_message_marks_the_expected_value_of_a_negated_check() -> None:
+    """A negated check labels the expected value as "expected not", and the values stay aligned."""
+    failure = Failure(check="not to be equal to", actual=1, expected=1, negated=True)
+
+    assert format_failure(failure=failure) == "\n".join(
+        ["expected 1 not to be equal to 1", "├─ expected not  1", "╰─ actual        1"]
+    )
+
+
+def test_message_shows_the_actual_value_in_the_headline_and_the_found_value_in_the_tree() -> None:
+    """The headline names the whole checked value, the tree shows the part of it that the check compared."""
+    failure = Failure(check="to be an instance of", actual="hello", expected=int, found=str)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [
+            "expected 'hello' to be an instance of <class 'int'>",
+            "├─ expected  <class 'int'>",
+            "╰─ actual    <class 'str'>",
+        ]
+    )
+
+
+def test_message_shortens_long_values_in_the_headline() -> None:
+    """Long values are shortened in the headline but shown in full in the tree."""
+    failure = Failure(check="to be equal to", actual="x" * 50, expected="y" * 50)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [
+            f"expected '{'x' * 17}...{'x' * 18}' to be equal to '{'y' * 17}...{'y' * 18}'",
+            f"├─ expected  '{'y' * 50}'",
+            f"╰─ actual    '{'x' * 50}'",
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "head_actual", "tree_actual"),
+    [
+        pytest.param(
+            list(range(60)),
+            [],
+            f"[{', '.join([str(i) for i in range(6)])}, ...]",
+            f"[{', '.join([str(i) for i in range(50)])}, ...]",
+            id="list",
+        ),
+        pytest.param("x" * 2000, "", f"'{'x' * 17}...{'x' * 18}'", f"'{'x' * 497}...{'x' * 498}'", id="string"),
+    ],
+)
+def test_message_shortens_very_large_values_in_the_tree(
+    actual: object, expected: object, head_actual: str, tree_actual: str
+) -> None:
+    """
+    Very large values are shortened in the tree as well, so that one failure does not flood the output.
+
+    Args:
+        actual: A very large value to check.
+        expected: A short expected value.
+        head_actual: The checked value as shortened in the headline.
+        tree_actual: The checked value as shortened in the tree.
+    """
+    failure = Failure(check="to be equal to", actual=actual, expected=expected)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [
+            f"expected {head_actual} to be equal to {expected!r}",
+            f"├─ expected  {expected!r}",
+            f"╰─ actual    {tree_actual}",
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "head_actual", "tree_actual"),
+    [
+        pytest.param(
+            list(range(60)),
+            [],
+            f"[{', '.join([str(i) for i in range(6)])}, ...]",
+            f"[{', '.join([str(i) for i in range(50)])}, ...]",
+            id="list",
+        ),
+        pytest.param(
+            tuple(range(60)),
+            (),
+            f"({', '.join([str(i) for i in range(6)])}, ...)",
+            f"({', '.join([str(i) for i in range(50)])}, ...)",
+            id="tuple",
+        ),
+        pytest.param(
+            set(range(60)),
+            {},
+            f"{{{', '.join([str(i) for i in range(6)])}, ...}}",
+            f"{{{', '.join([str(i) for i in range(50)])}, ...}}",
+            id="set",
+        ),
+        pytest.param(
+            frozenset(range(60)),
+            (),
+            f"frozenset({{{', '.join([str(i) for i in range(6)])}, ...}})",
+            f"frozenset({{{', '.join([str(i) for i in range(50)])}, ...}})",
+            id="frozenset",
+        ),
+        pytest.param(
+            deque(range(60)),
+            [],
+            f"deque([{', '.join([str(i) for i in range(6)])}, ...])",
+            f"deque([{', '.join([str(i) for i in range(50)])}, ...])",
+            id="deque",
+        ),
+    ],
+)
+def test_message_shortens_all_collection_types_alike_in_the_tree(
+    actual: object, expected: object, head_actual: str, tree_actual: str
+) -> None:
+    """
+    Large collections of every type are shortened after the same number of items.
+
+    Args:
+        actual: A large collection to check.
+        expected: An empty expected collection.
+        head_actual: The checked collection as shortened in the headline.
+        tree_actual: The checked collection as shortened in the tree.
+    """
+    failure = Failure(check="to be equal to", actual=actual, expected=expected)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [
+            f"expected {head_actual} to be equal to {expected!r}",
+            f"├─ expected  {expected!r}",
+            f"╰─ actual    {tree_actual}",
+        ]
+    )
+
+
+def test_message_shows_a_placeholder_for_a_value_with_a_broken_repr() -> None:
+    """The message can always be built, even if the `repr` of a value raises an error."""
+
+    class BrokenRepr:
+        """A class whose `repr` raises an error."""
+
+        def __repr__(self) -> str:
+            raise RuntimeError("broken repr")
+
+    failure = Failure(check="to be", actual=BrokenRepr(), expected=None)
+
+    error_message = r"<BrokenRepr instance at 0x[0-9a-fA-F]+>"
+    expected = re.compile(
+        "\n".join([rf"expected {error_message} to be None", "├─ expected  None", rf"╰─ actual    {error_message}"])
+    )
+
+    assert expected.fullmatch(format_failure(failure=failure))
