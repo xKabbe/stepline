@@ -1,6 +1,7 @@
 """The error raised when a single check fails."""
 
-from stepline._core.failure import Failure, NotSet
+from stepline._core.failure import Failure
+from stepline._core.failure_message import format_failure
 
 
 class AssertionFailedError(AssertionError):
@@ -17,6 +18,8 @@ class AssertionFailedError(AssertionError):
         failure: The failure that describes the failed check.
     """
 
+    __module__ = "stepline.errors"
+
     def __init__(self, failure: Failure) -> None:
         super().__init__(failure)
         self.failure = failure
@@ -26,7 +29,6 @@ class AssertionFailedError(AssertionError):
         Build the failure message from the failure.
 
         Returns:
-            The string representation of the failure.
+            The message built by `format_failure()`, see there for the format.
         """
-        message = f"expected {self.failure.actual!r} {self.failure.check}"
-        return message if self.failure.expected is NotSet.NOT_SET else f"{message} {self.failure.expected!r}"
+        return format_failure(failure=self.failure)
