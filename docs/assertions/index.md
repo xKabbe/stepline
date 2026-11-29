@@ -55,7 +55,7 @@ The optional second argument names the value. It appears at the start of the fai
 so you can tell at a glance which of several checks failed:
 
 ```python
-assert_that(response.status_code, "status code").is_equal_to(200)
+assert_that(response.status_code, description="status code").is_equal_to(200)
 ```
 
 ## Writing styles
@@ -115,7 +115,7 @@ at the line of your test:
 
 ```text
     def test_status() -> None:
->       assert_that(404, "status code").is_equal_to(200)
+>       assert_that(404, description="status code").is_equal_to(200)
 E       stepline.errors.AssertionFailedError: status code: expected 404 to be equal to 200
 E       ├─ expected  200
 E       ╰─ actual    404
