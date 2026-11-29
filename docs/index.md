@@ -32,7 +32,7 @@ doing, **where** it stopped, and **why** it failed. Plain pytest gives you a tra
     Split a test into named steps, as a context manager or a decorator, and see exactly which
     step failed.
 
--   :lucide-target:{ .lg .middle } __Typed assertions__
+-   :lucide-target:{ .lg .middle } [__Typed assertions__](assertions/index.md){ .card-link }
 
     ---
 
@@ -82,15 +82,17 @@ flowchart LR
 
 ??? info "What is available today?"
 
-    stepline is built feature by feature, and each feature ships in its own release.
-    Right now the package provides the foundation:
+    stepline is built step by step, and each milestone ships as a release. Right now the
+    package provides:
 
     - the **pytest plugin**, which registers itself and shows a `stepline` line in the
       test session header;
-    - the **command-line tool** with `stepline --version`.
+    - the **command-line tool** with `stepline --version`;
+    - **typed assertions** with [`assert_that`](assertions/index.md), the generic checks and
+      readable failure messages. They come with the upcoming release 0.1.0.
 
-    Steps, typed assertions, metadata and the rest follow in the next releases. See the
-    [changelog] for what changed in each version.
+    Steps, metadata and the rest follow in the next releases. See the [changelog] for what
+    changed in each version.
 
 ## Project status
 

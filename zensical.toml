@@ -13,6 +13,26 @@ edit_uri = "edit/main/docs/"
 nav = [
     { "Home" = "index.md" },
     { "Getting started" = "getting-started.md" },
+    { "Assertions" = [
+        "assertions/index.md",
+        "assertions/object_assert.md",
+        "assertions/boolean_assert.md",
+        "assertions/number_assert.md",
+        "assertions/string_assert.md",
+        "assertions/bytes_assert.md",
+        "assertions/mapping_assert.md",
+        "assertions/collection_assert.md",
+        "assertions/path_assert.md",
+        "assertions/date_assert.md",
+        "assertions/exception_assert.md",
+        "assertions/callable_assert.md",
+    ]},
+    { "Steps" = "steps/index.md"},
+    { "Metadata" = "metadata/index.md"},
+    { "Log" = "log/index.md"},
+    { "Performance" = "performance/index.md"},
+    { "Plugin" = "plugin/index.md"},
+    { "CLI" = "cli/index.md"},
     { "Architecture decisions" = [
         "adr/index.md",
         "adr/0001-record-architecture-decisions.md",
@@ -23,7 +43,7 @@ nav = [
         "adr/0006-automated-releases.md",
         "adr/0007-zensical-for-documentation.md",
         "adr/0008-assertion-api-design.md",
-    ] },
+    ]},
 ]
 
 extra_css = ["stylesheets/extra.css"]
@@ -121,3 +141,8 @@ pymdownx.tabbed.alternate_style = true
 pymdownx.tabbed.combine_header_slug = true
 pymdownx.tasklist.custom_checkbox = true
 pymdownx.tilde = {}
+
+[project.plugins.mkdocstrings]
+
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]

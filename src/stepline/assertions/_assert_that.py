@@ -24,70 +24,72 @@ from stepline.assertions._types._string_assert import StringAssert
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: bool, description: str | None = None) -> BooleanAssert: ...  # pyright: ignore[reportOverlappingOverload]
+def assert_that(actual: bool, *, description: str | None = None) -> BooleanAssert: ...  # pyright: ignore[reportOverlappingOverload]
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that[N: int | float | Decimal | Fraction](actual: N, description: str | None = None) -> NumberAssert[N]: ...
+def assert_that[N: int | float | Decimal | Fraction](
+    actual: N, *, description: str | None = None
+) -> NumberAssert[N]: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: str, description: str | None = None) -> StringAssert: ...  # pyright: ignore[reportOverlappingOverload]
+def assert_that(actual: str, *, description: str | None = None) -> StringAssert: ...  # pyright: ignore[reportOverlappingOverload]
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: bytes | bytearray, description: str | None = None) -> BytesAssert: ...
+def assert_that(actual: bytes | bytearray, *, description: str | None = None) -> BytesAssert: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that[K, V](actual: Mapping[K, V], description: str | None = None) -> MappingAssert[K, V]: ...
+def assert_that[K, V](actual: Mapping[K, V], *, description: str | None = None) -> MappingAssert[K, V]: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that[E](actual: Collection[E], description: str | None = None) -> CollectionAssert[E]: ...
+def assert_that[E](actual: Collection[E], *, description: str | None = None) -> CollectionAssert[E]: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: Path, description: str | None = None) -> PathAssert: ...
+def assert_that(actual: Path, *, description: str | None = None) -> PathAssert: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: date, description: str | None = None) -> DateAssert: ...
+def assert_that(actual: date, *, description: str | None = None) -> DateAssert: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: BaseException, description: str | None = None) -> ExceptionAssert: ...
+def assert_that(actual: BaseException, *, description: str | None = None) -> ExceptionAssert: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: Callable[..., object], description: str | None = None) -> CallableAssert: ...
+def assert_that(actual: Callable[..., object], *, description: str | None = None) -> CallableAssert: ...
 
 
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that[T](actual: T, description: str | None = None) -> ObjectAssert[T]: ...
+def assert_that[T](actual: T, *, description: str | None = None) -> ObjectAssert[T]: ...
 
 
-def assert_that(actual: object, description: str | None = None) -> ObjectAssert[Any]:
+def assert_that(actual: object, *, description: str | None = None) -> ObjectAssert[Any]:
     """
     Start an assertion on a value.
 
@@ -107,11 +109,11 @@ def assert_that(actual: object, description: str | None = None) -> ObjectAssert[
     Returns:
         The assertion class that matches the type of `actual`.
     """
-    return _assertion_for(actual, description)
+    return _assertion_for(actual, description=description)
 
 
 @singledispatch
-def _assertion_for(actual: object, description: str | None, /) -> ObjectAssert[Any]:
+def _assertion_for(actual: object, /, *, description: str | None) -> ObjectAssert[Any]:
     """
     Create the assertion class for the type of `actual`.
 
