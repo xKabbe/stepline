@@ -105,7 +105,7 @@ def test_passes_the_description_to_the_assertion() -> None:
     assert assertion._description == description  # pyright: ignore[reportPrivateUsage]
 
 
-def test_assert_that_accepts_the_description_only_as_keyword_argument() -> None:
+def test_accepts_the_description_only_as_keyword_argument() -> None:
     """The description must be given by name, so that it cannot be mistaken for another value."""
     with pytest.raises(TypeError, match="positional argument"):
         assert_that(4, "count")  # pyright: ignore[reportCallIssue]
