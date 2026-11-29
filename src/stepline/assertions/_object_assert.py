@@ -34,7 +34,7 @@ class ObjectAssert[T]:
         description: A name for the value, shown in failure messages, e.g. "status code".
     """
 
-    def __init__(self, actual: T, description: str | None = None) -> None:
+    def __init__(self, actual: T, *, description: str | None = None) -> None:
         self._actual = actual
         self._description = description
 

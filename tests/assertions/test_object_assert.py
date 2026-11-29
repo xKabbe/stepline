@@ -327,7 +327,7 @@ def test_assertion_failure_holds_the_actual_value_and_description() -> None:
     status_code = 404
     description = "status code"
     with pytest.raises(AssertionFailedError) as error_info:
-        ObjectAssert(status_code, description).is_equal_to(200)
+        ObjectAssert(status_code, description=description).is_equal_to(200)
 
     assert error_info.value.failure.actual == status_code
     assert error_info.value.failure.description == description
