@@ -1,12 +1,53 @@
 """Assertions for numbers."""
 
+import math
 from decimal import Decimal
 from fractions import Fraction
+from typing import Self
 
 from stepline.assertions._object_assert import ObjectAssert
+
+
+def _is_nan(value: object) -> bool:
+    """
+    Tell whether a number is "not a number".
+
+    Only `float` and `Decimal` have NaN values. `int` and `Fraction` can never be NaN.
+
+    Args:
+        value: The number to check.
+
+    Returns:
+        Whether the number is NaN.
+    """
+    if isinstance(value, Decimal):
+        return value.is_nan()
+    return isinstance(value, float) and math.isnan(value)
 
 
 class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
     """Assertions for numbers: `int`, `float`, `Decimal` and `Fraction`, but not `bool`."""
 
     # TODO: Extend class-docstring with the list of checks and examples
+
+    def is_positive(self) -> Self:
+        """
+        Check that the value is positive.
+
+        Examples:
+            ```python
+            assert_that(order.total, description="order total").is_positive()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not positive.
+        """
+        __tracebackhide__ = True
+
+        # Checking "not > 0" instead of "<= 0" makes the check fail for NaN, which compares as False with everything.
+        if _is_nan(value=self._actual) or not self._actual > 0:
+            self._fail(check="to be positive")
+        return self

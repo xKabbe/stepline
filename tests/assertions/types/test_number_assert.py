@@ -1,8 +1,66 @@
 """Tests for the assertions for numbers."""
 
+from decimal import Decimal
+from fractions import Fraction
+
+import pytest
+
+from stepline._core.failure import NotSet
 from stepline.assertions import NumberAssert, ObjectAssert
+from stepline.errors import AssertionFailedError
+
+type Number = int | float | Decimal | Fraction
 
 
 def test_assert_class_is_an_object_assert() -> None:
     """The assertion is an `ObjectAssert`, so all generic checks work on numbers."""
     assert issubclass(NumberAssert, ObjectAssert)
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(1, id="int"),
+        pytest.param(2.5, id="float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal(2), id="decimal"),
+        pytest.param(Fraction(1, 2), id="fraction"),
+    ],
+)
+def test_assertion_is_positive_passes_for_positive_values(actual: Number) -> None:
+    """
+    The check passes if the value is positive.
+
+    Args:
+        actual: A positive number.
+    """
+    NumberAssert(actual).is_positive()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(-2, id="int"),
+        pytest.param(-4.2, id="float"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(float("-inf"), id="inf"),
+        pytest.param(Decimal("nan"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+        pytest.param(-Decimal(4), id="decimal"),
+        pytest.param(-Fraction(1, 2), id="fraction"),
+    ],
+)
+def test_assertion_is_positive_fails_for_non_positive_values(actual: Number) -> None:
+    """
+    The check fails if the value is not positive.
+
+    Args:
+        actual: A non-positive number.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_positive()
+
+    assert error_info.value.failure.check == "to be positive"
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
