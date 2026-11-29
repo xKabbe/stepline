@@ -1,6 +1,9 @@
 :root {
   --md-primary-fg-color: #0f172a;   /* header: the navy from banner and icon */
   --md-accent-fg-color: #8b5cf6;    /* links on hover: violet */
+  --stepline-cyan: #22d3ee;
+  --stepline-violet: #8b5cf6;
+  --stepline-gradient: linear-gradient(90deg, var(--stepline-cyan), var(--stepline-violet));
 }
 [data-md-color-scheme="slate"] {
   --md-primary-fg-color: #8b5cf6;   /* primary buttons in dark mode: violet */
@@ -34,4 +37,41 @@
   content: "";
   position: absolute;
   inset: 0;
+}
+
+/* The generated API reference, framed in the brand gradient */
+.md-typeset .api-reference {
+  margin-top: 2.5rem;
+  padding: 0.75rem 1rem 0.5rem;
+  border: 0.1rem solid transparent;
+  border-radius: 0.3rem;
+  background:
+    linear-gradient(var(--md-default-bg-color), var(--md-default-bg-color)) padding-box,
+    var(--stepline-gradient) border-box;
+  box-shadow: var(--md-shadow-z1);
+}
+
+.md-typeset .api-reference::before {
+  content: "API reference";
+  display: inline-block;
+  margin-bottom: 0.75rem;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  background: var(--stepline-gradient);
+  background-clip: text;
+  color: transparent;
+}
+
+/* Headings in the API reference, in the brand gradient */
+.md-typeset .api-reference .doc-heading > code {
+  padding: 0;
+  background: var(--stepline-gradient);
+  background-clip: text;
+  color: transparent;
+}
+
+.md-typeset .api-reference .doc-heading > code span {
+  color: transparent;
 }

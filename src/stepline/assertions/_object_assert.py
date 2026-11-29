@@ -25,7 +25,7 @@ class ObjectAssert[T]:
 
     Examples:
         ```python
-        assert_that(user, "current user").is_not_none().is_instance_of(User)
+        assert_that(user, description="current user").is_not_none().is_instance_of(User)
         assert_that(cache.get("config")).is_same_as(config)
         ```
 
