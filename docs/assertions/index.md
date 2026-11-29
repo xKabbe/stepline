@@ -51,7 +51,7 @@ Every assertion class also has the [generic checks](object_assert.md), such as
 
 ## Describing the value
 
-The optional second argument names the value. It appears at the start of the failure message,
+The optional keyword argument `description` names the value. It appears at the start of the failure message,
 so you can tell at a glance which of several checks failed:
 
 ```python
