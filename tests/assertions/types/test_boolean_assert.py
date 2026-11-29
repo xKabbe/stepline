@@ -19,12 +19,12 @@ def test_assert_class_is_an_object_assert() -> None:
     assert issubclass(BooleanAssert, ObjectAssert)
 
 
-def test_assertion_is_true_passes_for_true_values() -> None:
+def test_assertion_is_true_passes_for_true_value() -> None:
     """The check passes if the value is `True`."""
     BooleanAssert(True).is_true()
 
 
-def test_assertion_is_true_fails_for_false_values() -> None:
+def test_assertion_is_true_fails_for_false_value() -> None:
     """The check fails if the value is not `True`."""
     with pytest.raises(AssertionFailedError) as error_info:
         BooleanAssert(False).is_true()
@@ -49,12 +49,12 @@ def test_assertion_is_true_fails_for_truthy_values_that_are_not_booleans(actual:
     assert error_info.value.failure.actual is actual
 
 
-def test_assertion_is_false_passes_for_false_values() -> None:
+def test_assertion_is_false_passes_for_false_value() -> None:
     """The check passes if the value is `False`."""
     BooleanAssert(False).is_false()
 
 
-def test_assertion_is_false_fails_for_true_values() -> None:
+def test_assertion_is_false_fails_for_true_value() -> None:
     """The check fails if the value is not `False`."""
     with pytest.raises(AssertionFailedError) as error_info:
         BooleanAssert(True).is_false()
