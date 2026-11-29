@@ -31,9 +31,9 @@ equal but separate objects:
 items = [1, 2]
 copy = list(items)
 
-assert_that(copy).is_equal_to(items)      # passes
-assert_that(copy).is_same_as(items)       # fails
-assert_that(copy).is_not_same_as(items)   # passes
+assert_that(copy).is_equal_to(items)  # passes
+assert_that(copy).is_same_as(items)  # fails
+assert_that(copy).is_not_same_as(items)  # passes
 ```
 
 Use `is_same_as` only when the identity matters, for example for a cached or shared instance.
@@ -45,7 +45,7 @@ depends on the Python interpreter.
 `is_none` checks for `None` only. Falsy values such as `0`, `""` or `[]` are not `None`:
 
 ```python
-assert_that(0).is_not_none()   # passes
+assert_that(0).is_not_none()  # passes
 ```
 
 ## Types and subclasses
@@ -54,7 +54,7 @@ assert_that(0).is_not_none()   # passes
 instance of `int`, and a `datetime` is an instance of `date`:
 
 ```python
-assert_that(True).is_instance_of(int)   # passes
+assert_that(True).is_instance_of(int)  # passes
 ```
 
 <div class="api-reference" markdown>
