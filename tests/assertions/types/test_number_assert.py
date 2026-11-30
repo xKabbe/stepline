@@ -219,3 +219,101 @@ def test_assertion_is_not_negative_fails_for_negative_values_and_nan(actual: Num
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="int"),
+        pytest.param(0.0, id="float"),
+        pytest.param(-0.0, id="negative-zero"),
+        pytest.param(Decimal("0.00"), id="decimal"),
+        pytest.param(Fraction(0), id="fraction"),
+    ],
+)
+def test_assertion_is_zero_passes_for_zero(actual: Number) -> None:
+    """
+    The check passes if the value is zero.
+
+    Args:
+        actual: Zero, in one of the number types.
+    """
+    NumberAssert(actual).is_zero()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(1, id="int"),
+        pytest.param(-1e-300, id="tiny-float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal("0.01"), id="decimal"),
+        pytest.param(Fraction(1, 1000), id="fraction"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_zero_fails_for_values_other_than_zero(actual: Number) -> None:
+    """
+    The check fails if the value is not zero.
+
+    Args:
+        actual: A non-zero number.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_zero()
+
+    assert error_info.value.failure.check == "to be zero"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(1, id="int"),
+        pytest.param(-1e-300, id="tiny-float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal("0.01"), id="decimal"),
+        pytest.param(Fraction(1, 1000), id="fraction"),
+    ],
+)
+def test_assertion_is_not_zero_passes_for_values_other_than_zero(actual: Number) -> None:
+    """
+    The check passes if the value is not zero.
+
+    Args:
+        actual: A non-zero number.
+    """
+    NumberAssert(actual).is_not_zero()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="int"),
+        pytest.param(0.0, id="float"),
+        pytest.param(-0.0, id="negative-zero"),
+        pytest.param(Decimal("0.00"), id="decimal"),
+        pytest.param(Fraction(0), id="fraction"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_not_zero_fails_for_zero_and_nan(actual: Number) -> None:
+    """
+    The check fails if the value is zero or NaN.
+
+    Args:
+        actual: Zero or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_not_zero()
+
+    assert error_info.value.failure.check == "not to be zero"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.negated
