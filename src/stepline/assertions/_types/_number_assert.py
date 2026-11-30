@@ -51,3 +51,26 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual) or not self._actual > 0:
             self._fail(check="to be positive")
         return self
+
+    def is_not_positive(self) -> Self:
+        """
+        Check that the value is zero or negative.
+
+        Unlike `is_negative`, zero passes.
+
+        Examples:
+            ```python
+            assert_that(invoice.discount, description="discount").is_not_positive()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is positive or NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or not self._actual <= 0:
+            self._fail(check="not to be positive", negated=True)
+        return self

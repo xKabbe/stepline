@@ -41,10 +41,11 @@ def test_assertion_is_positive_passes_for_positive_values(actual: Number) -> Non
     "actual",
     [
         pytest.param(0, id="zero"),
+        pytest.param(-0.0, id="negative-zero"),
         pytest.param(-2, id="int"),
         pytest.param(-4.2, id="float"),
         pytest.param(float("nan"), id="nan"),
-        pytest.param(float("-inf"), id="inf"),
+        pytest.param(float("-inf"), id="negative-inf"),
         pytest.param(Decimal("nan"), id="decimal-nan"),
         pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
         pytest.param(-Decimal(4), id="decimal"),
@@ -62,5 +63,57 @@ def test_assertion_is_positive_fails_for_non_positive_values(actual: Number) -> 
         NumberAssert(actual).is_positive()
 
     assert error_info.value.failure.check == "to be positive"
+    assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(-0.0, id="negative-zero"),
+        pytest.param(-2, id="int"),
+        pytest.param(-4.2, id="float"),
+        pytest.param(float("-inf"), id="negative-inf"),
+        pytest.param(-Decimal(4), id="decimal"),
+        pytest.param(-Fraction(1, 2), id="fraction"),
+    ],
+)
+def test_assertion_is_not_positive_passes_for_values_that_are_not_positive(actual: Number) -> None:
+    """
+    The check passes if the value is zero or negative.
+
+    Args:
+        actual: A non-positive number.
+    """
+    NumberAssert(actual).is_not_positive()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(1, id="int"),
+        pytest.param(2.5, id="float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal("0.01"), id="decimal"),
+        pytest.param(Fraction(1, 2), id="fraction"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_not_positive_fails_for_positive_values_and_nan(actual: Number) -> None:
+    """
+    The check fails if the value is positive or NaN.
+
+    Args:
+        actual: A positive number or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_not_positive()
+
+    assert error_info.value.failure.check == "not to be positive"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.negated
