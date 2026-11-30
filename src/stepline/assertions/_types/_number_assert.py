@@ -214,3 +214,58 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual) or _is_nan(value=other) or self._actual < other:
             self._fail(check="to be greater than or equal to", expected=other)
         return self
+
+    def is_less_than(self, other: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value is less than the given value.
+
+        Numbers of different types are compared by their value, so `2.5` is less that `3` and `Fraction(1, 3)` is
+        less than `Decimal("0.5")`. The check fails if either value is NaN.
+
+        Examples:
+            ```python
+            assert_that(response.elapsed_ms, description="response time").is_less_than(7)
+            assert_that(user.age).is_less_than(18)
+            ```
+
+        Args:
+            other: The value that the checked value must be less than. It does not pass itself.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not less than the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=other) or self._actual >= other:
+            self._fail(check="to be less than", expected=other)
+        return self
+
+    def is_less_than_or_equal_to(self, other: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value is less than or equal to the given value.
+
+        Unlike `is_less_than`, the given value itself passes. Numbers of different types are compared by their value,
+        so `1.0` is equal to `1`. The check fails if either value is NaN.
+
+        Examples:
+            ```python
+            assert_that(user.age, description="age").is_less_than_or_equal_to(17)
+            ```
+
+        Args:
+            other: The value that the checked value must be less than or equal to.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is greater than the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=other) or self._actual > other:
+            self._fail(check="to be less than or equal to", expected=other)
+        return self

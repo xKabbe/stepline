@@ -425,3 +425,108 @@ def test_assertion_is_greater_than_or_equal_to_fails_for_smaller_values(actual: 
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is other
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "other"),
+    [
+        pytest.param(1, 2, id="ints"),
+        pytest.param(1, 1.5, id="int-and-float"),
+        pytest.param(Decimal("0.99"), 1, id="decimal-and-int"),
+        pytest.param(0.25, Fraction(1, 2), id="float-and-fraction"),
+        pytest.param(Fraction(1, 3), Decimal("0.5"), id="fraction-and-decimal"),
+        pytest.param(10**100, float("inf"), id="big-int-and-inf"),
+    ],
+)
+def test_assertion_is_less_than_passes_for_smaller_values(actual: Number, other: Number) -> None:
+    """
+    The check passes if the value is less than the given value, also across number types.
+
+    Args:
+        actual: A number that is less than the other one.
+        other: The number to compare with.
+    """
+    NumberAssert(actual).is_less_than(other)
+
+
+@pytest.mark.parametrize(
+    ("actual", "other"),
+    [
+        pytest.param(1, 1, id="equal-ints"),
+        pytest.param(1.0, 1, id="equal-float-and-int"),
+        pytest.param(2, 1, id="greater"),
+        pytest.param(Fraction(1, 10), Decimal("0.1"), id="equal-fraction-and-decimal"),
+        pytest.param(float("-inf"), float("-inf"), id="equal-negative-infs"),
+        pytest.param(float("nan"), 0, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 0, id="decimal-nan-actual"),
+        pytest.param(1, float("nan"), id="nan-other"),
+        pytest.param(1, Decimal("NaN"), id="decimal-nan-other"),
+    ],
+)
+def test_assertion_is_less_than_fails_for_values_that_are_not_smaller(actual: Number, other: Number) -> None:
+    """
+    The check fails if the value is equal to or greater than the given value, or if either value is NaN.
+
+    Args:
+        actual: A number that is not less than the other one, or NaN.
+        other: The number to compare with, or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_less_than(other)
+
+    assert error_info.value.failure.check == "to be less than"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is other
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "other"),
+    [
+        pytest.param(1, 2, id="ints"),
+        pytest.param(1, 1, id="equal-ints"),
+        pytest.param(1.0, 1, id="equal-float-and-int"),
+        pytest.param(Fraction(1, 10), Decimal("0.1"), id="equal-fraction-and-decimal"),
+        pytest.param(float("-inf"), float("-inf"), id="equal-negative-infs"),
+        pytest.param(0.25, Fraction(1, 2), id="float-and-fraction"),
+    ],
+)
+def test_assertion_is_less_than_or_equal_to_passes_for_smaller_or_equal_values(actual: Number, other: Number) -> None:
+    """
+    The check passes if the value is less than or equal to the given value, also across number types.
+
+    Args:
+        actual: A number that is less than or equal to the other one.
+        other: The number to compare with.
+    """
+    NumberAssert(actual).is_less_than_or_equal_to(other)
+
+
+@pytest.mark.parametrize(
+    ("actual", "other"),
+    [
+        pytest.param(2, 1, id="greater-ints"),
+        pytest.param(1.5, 1, id="greater-float"),
+        pytest.param(Decimal("1.01"), 1, id="greater-decimal"),
+        pytest.param(float("inf"), 10**100, id="inf"),
+        pytest.param(float("nan"), 0, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 0, id="decimal-nan-actual"),
+        pytest.param(1, float("nan"), id="nan-other"),
+        pytest.param(1, Decimal("NaN"), id="decimal-nan-other"),
+    ],
+)
+def test_assertion_is_less_than_or_equal_to_fails_for_greater_values(actual: Number, other: Number) -> None:
+    """
+    The check fails if the value is greater than the given value, or if either value is NaN.
+
+    Args:
+        actual: A number that is greater than the other one, or NaN.
+        other: The number to compare with, or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_less_than_or_equal_to(other)
+
+    assert error_info.value.failure.check == "to be less than or equal to"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is other
+    assert not error_info.value.failure.negated
