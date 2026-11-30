@@ -47,8 +47,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         """
         __tracebackhide__ = True
 
-        # Checking "not > 0" instead of "<= 0" makes the check fail for NaN, which compares as False with everything.
-        if _is_nan(value=self._actual) or not self._actual > 0:
+        if _is_nan(value=self._actual) or self._actual <= 0:
             self._fail(check="to be positive")
         return self
 
@@ -71,7 +70,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         """
         __tracebackhide__ = True
 
-        if _is_nan(value=self._actual) or not self._actual <= 0:
+        if _is_nan(value=self._actual) or self._actual > 0:
             self._fail(check="not to be positive", negated=True)
         return self
 
@@ -92,8 +91,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         """
         __tracebackhide__ = True
 
-        # Checking "not < 0" instead of ">= 0" makes the check fail for NaN, which compares as False with everything.
-        if _is_nan(value=self._actual) or not self._actual < 0:
+        if _is_nan(value=self._actual) or self._actual >= 0:
             self._fail(check="to be negative")
         return self
 
@@ -116,7 +114,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         """
         __tracebackhide__ = True
 
-        if _is_nan(value=self._actual) or not self._actual >= 0:
+        if _is_nan(value=self._actual) or self._actual < 0:
             self._fail(check="not to be negative", negated=True)
         return self
 
@@ -160,4 +158,59 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
 
         if _is_nan(value=self._actual) or self._actual == 0:
             self._fail(check="not to be zero", negated=True)
+        return self
+
+    def is_greater_than(self, other: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value is greater than the given value.
+
+        Numbers of different types are compared by their value, so `1.5` is greater than `1` and `Decimal("0.5")` is
+        greater than `Fraction(1, 3)`. The check fails if either value is NaN.
+
+        Examples:
+            ```python
+            assert_that(response.elapsed_ms, description="response time").is_greater_than(0)
+            assert_that(user.age).is_greater_than(17)
+            ```
+
+        Args:
+            other: The value that the checked value must be greater than. It does not pass itself.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not greater than the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=other) or self._actual <= other:
+            self._fail(check="to be greater than", expected=other)
+        return self
+
+    def is_greater_than_or_equal_to(self, other: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value is greater than or equal to the given value.
+
+        Unlike `is_greater_than`, the given value itself passes. Numbers of different types are compared by their value,
+        so `1.0` is equal to `1`. The check fails if either value is NaN.
+
+        Examples:
+            ```python
+            assert_that(user.age, description="age").is_greater_than_or_equal_to(18)
+            ```
+
+        Args:
+            other: The value that the checked value must be greater than or equal to.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is less than the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=other) or self._actual < other:
+            self._fail(check="to be greater than or equal to", expected=other)
         return self
