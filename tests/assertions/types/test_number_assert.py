@@ -530,3 +530,174 @@ def test_assertion_is_less_than_or_equal_to_fails_for_greater_values(actual: Num
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is other
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "lower", "upper"),
+    [
+        pytest.param(5, 1, 10, id="inside"),
+        pytest.param(1, 1, 10, id="lower-bound"),
+        pytest.param(10, 1, 10, id="upper-bound"),
+        pytest.param(5, 5, 5, id="single-value-range"),
+        pytest.param(2.5, 1, 3, id="float-inside"),
+        pytest.param(Decimal("0.5"), 0, Fraction(1, 2), id="decimal-on-fraction-bound"),
+        pytest.param(-5, float("-inf"), 0, id="negative-inf-bound"),
+    ],
+)
+def test_assertion_is_between_passes_for_values_inside_the_range_including_the_bounds(
+    actual: Number, lower: Number, upper: Number
+) -> None:
+    """
+    The check passes if the value lies within the range, also on one of its bounds and across number types.
+
+    Args:
+        actual: A number inside the range or on one of its bounds.
+        lower: The lower bound of the range.
+        upper: The upper bound of the range.
+    """
+    NumberAssert(actual).is_between(lower, upper)
+
+
+@pytest.mark.parametrize(
+    ("actual", "lower", "upper"),
+    [
+        pytest.param(0, 1, 10, id="below"),
+        pytest.param(11, 1, 10, id="above"),
+        pytest.param(0.999, 1, 10, id="just-below"),
+        pytest.param(10.001, 1, 10, id="just-above"),
+        pytest.param(float("nan"), 1, 10, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 1, 10, id="decimal-nan-actual"),
+        pytest.param(5, float("nan"), 10, id="nan-lower"),
+        pytest.param(5, 1, Decimal("NaN"), id="decimal-nan-upper"),
+    ],
+)
+def test_assertion_is_between_fails_for_values_outside_the_range(actual: Number, lower: Number, upper: Number) -> None:
+    """
+    The check fails if the value lies outside the range, or if the value or a bound is NaN.
+
+    Args:
+        actual: A number outside the range, or NaN.
+        lower: The lower bound of the range, or NaN.
+        upper: The upper bound of the range, or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_between(lower, upper)
+
+    assert error_info.value.failure.check == f"to be between {lower!r} and {upper!r}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "lower", "upper"),
+    [
+        pytest.param(0, 1, 10, id="below"),
+        pytest.param(11, 1, 10, id="above"),
+        pytest.param(0.999, 1, 10, id="just-below"),
+        pytest.param(10.001, 1, 10, id="just-above"),
+        pytest.param(float("inf"), 1, 10, id="inf"),
+    ],
+)
+def test_assertion_is_not_between_passes_for_values_outside_the_range(
+    actual: Number, lower: Number, upper: Number
+) -> None:
+    """
+    The check passes if the value lies below the lower or above the upper bound.
+
+    Args:
+        actual: A number outside the range.
+        lower: The lower bound of the range.
+        upper: The upper bound of the range.
+    """
+    NumberAssert(actual).is_not_between(lower, upper)
+
+
+@pytest.mark.parametrize(
+    ("actual", "lower", "upper"),
+    [
+        pytest.param(5, 1, 10, id="inside"),
+        pytest.param(1, 1, 10, id="lower-bound"),
+        pytest.param(10, 1, 10, id="upper-bound"),
+        pytest.param(Decimal("0.5"), 0, Fraction(1, 2), id="decimal-on-fraction-bound"),
+        pytest.param(float("nan"), 1, 10, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 1, 10, id="decimal-nan-actual"),
+        pytest.param(5, float("nan"), 10, id="nan-lower"),
+        pytest.param(5, 1, Decimal("NaN"), id="decimal-nan-upper"),
+    ],
+)
+def test_assertion_is_not_between_fails_for_values_inside_the_range_including_the_bounds(
+    actual: Number, lower: Number, upper: Number
+) -> None:
+    """
+    The check fails if the value lies within the range or on one of its bounds, or if the value or a bound is NaN.
+
+    Args:
+        actual: A number inside the range or on one of its bounds, or NaN.
+        lower: The lower bound of the range, or NaN.
+        upper: The upper bound of the range, or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_not_between(lower, upper)
+
+    assert error_info.value.failure.check == f"not to be between {lower!r} and {upper!r}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "lower", "upper"),
+    [
+        pytest.param(5, 1, 10, id="inside"),
+        pytest.param(1.000001, 1, 10, id="just-above-lower-bound"),
+        pytest.param(9.999999, 1, 10, id="just-below-upper-bound"),
+        pytest.param(Fraction(1, 3), 0, Decimal("0.5"), id="fraction-and-decimal"),
+    ],
+)
+def test_assertion_is_strictly_between_passes_for_values_inside_the_range(
+    actual: Number, lower: Number, upper: Number
+) -> None:
+    """
+    The check passes if the value lies within the range, even just next to one of its bounds.
+
+    Args:
+        actual: A number inside the range, but not on a bound.
+        lower: The lower bound of the range.
+        upper: The upper bound of the range.
+    """
+    NumberAssert(actual).is_strictly_between(lower, upper)
+
+
+@pytest.mark.parametrize(
+    ("actual", "lower", "upper"),
+    [
+        pytest.param(1, 1, 10, id="lower-bound"),
+        pytest.param(10, 1, 10, id="upper-bound"),
+        pytest.param(1.0, 1, 10, id="float-on-int-bound"),
+        pytest.param(5, 5, 5, id="single-value-range"),
+        pytest.param(0, 1, 10, id="below"),
+        pytest.param(11, 1, 10, id="above"),
+        pytest.param(float("nan"), 1, 10, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 1, 10, id="decimal-nan-actual"),
+        pytest.param(5, float("nan"), 10, id="nan-lower"),
+    ],
+)
+def test_assertion_is_strictly_between_fails_for_values_on_or_outside_the_bounds(
+    actual: Number, lower: Number, upper: Number
+) -> None:
+    """
+    The check fails if the value lies on a bound or outside the range, or if the value or a bound is NaN.
+
+    Args:
+        actual: A number on a bound or outside the range, or NaN.
+        lower: The lower bound of the range, or NaN.
+        upper: The upper bound of the range, or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_strictly_between(lower, upper)
+
+    assert error_info.value.failure.check == f"to be strictly between {lower!r} and {upper!r}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated

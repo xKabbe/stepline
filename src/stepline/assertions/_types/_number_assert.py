@@ -269,3 +269,119 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual) or _is_nan(value=other) or self._actual > other:
             self._fail(check="to be less than or equal to", expected=other)
         return self
+
+    def is_between(self, lower: int | float | Decimal | Fraction, upper: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value lies within a range, with both bounds included.
+
+        The value passes if it is greater than or equal to `lower` and less than or equal to `upper`, so the bounds
+        themselves pass. Numbers of different types are compared by their value. The check fails if the value or a
+        bound is NaN.
+
+        Examples:
+            ```python
+            assert_that(response.status_code, description="status code").is_between(200, 299)
+            assert_that(progress).is_between(0, 100)
+            ```
+
+        Args:
+            lower: The smallest value that passes.
+            upper: The largest value that passes.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value lies outside the range, or if the value or a bound is NaN.
+            ValueError: If `lower` is greater than `upper`.
+        """
+        __tracebackhide__ = True
+
+        check = f"to be between {lower!r} and {upper!r}"
+
+        if _is_nan(value=self._actual) or _is_nan(value=lower) or _is_nan(value=upper):
+            self._fail(check=check)
+
+        if lower > upper:
+            raise ValueError("lower bound must be less than or equal to upper bound")
+
+        if self._actual < lower or self._actual > upper:
+            self._fail(check=check)
+        return self
+
+    def is_not_between(self, lower: int | float | Decimal | Fraction, upper: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value lies outside a range, with both bounds belonging to the range.
+
+        The value passes if it is less than `lower` or greater than `upper`. A value equal to a bound lies inside the
+        range and fails. Numbers of different types are compared by their value. The check fails if the value or a
+        bound is NaN.
+
+        Examples:
+            ```python
+            assert_that(response.status_code, description="status code").is_not_between(500, 599)
+            ```
+
+        Args:
+            lower: The smallest value of the range that must be avoided.
+            upper: The largest value of the range that must be avoided.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value lies inside the range or on a bound, or if the value or a bound is NaN.
+            ValueError: If `lower` is greater than `upper`.
+        """
+        __tracebackhide__ = True
+
+        check = f"not to be between {lower!r} and {upper!r}"
+
+        if _is_nan(value=self._actual) or _is_nan(value=lower) or _is_nan(value=upper):
+            self._fail(check=check, negated=True)
+
+        if lower > upper:
+            raise ValueError("lower bound must be less than or equal to upper bound")
+
+        if lower <= self._actual <= upper:
+            self._fail(check=check, negated=True)
+        return self
+
+    def is_strictly_between(
+        self, lower: int | float | Decimal | Fraction, upper: int | float | Decimal | Fraction
+    ) -> Self:
+        """
+        Check that the value lies within a range, with both bounds excluded.
+
+        The value passes if it is greater than `lower` and less than `upper`. Unlike `is_between`, the bounds themselves
+        fail. Numbers of different types are compared by their value. The check fails if the value or a bound is NaN.
+
+        Examples:
+            ```python
+            assert_that(model.confidence, description="confidence").is_strictly_between(0, 1)
+            ```
+
+        Args:
+            lower: The bound that the value must be greater than.
+            upper: The bound that the value must be less than.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value lies outside the range or on a bound, or if the value or a bound is NaN.
+            ValueError: If `lower` is greater than `upper`.
+        """
+        __tracebackhide__ = True
+
+        check = f"to be strictly between {lower!r} and {upper!r}"
+
+        if _is_nan(value=self._actual) or _is_nan(value=lower) or _is_nan(value=upper):
+            self._fail(check=check)
+
+        if lower > upper:
+            raise ValueError("lower bound must be less than or equal to upper bound")
+
+        if self._actual <= lower or self._actual >= upper:
+            self._fail(check=check)
+        return self
