@@ -799,3 +799,46 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         ):
             self._fail(check=f"not to be a multiple of {divisor!r}", negated=True)
         return self
+
+    def is_power_of(self, base: int) -> Self:
+        """
+        Check that the value is a whole-number power of the base.
+
+        The value passes if it equals `base` raised to a whole exponent of zero or more, so `1` is a power of every
+        base. Like `is_whole_number`, the check looks at the value, not at the type, so `1024.0` passes for base `2`.
+        The check fails for zero, negative values, values with a fractional part, and for NaN and infinite values.
+
+        Examples:
+            ```python
+            assert_that(buffer.size, description="buffer size").is_power_of(2)
+            ```
+
+        Args:
+            base: The base that the value must be a power of. Must be at least 2.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not a power of the base, or if it is NaN or infinite.
+            ValueError: If `base` is less than 2.
+        """
+        __tracebackhide__ = True
+
+        check = f"to be a power of {base!r}"
+
+        if base < 2:
+            raise ValueError("base must be at least 2")
+
+        if _is_nan(value=self._actual) or _is_infinite(value=self._actual) or Fraction(self._actual).denominator != 1:
+            self._fail(check=check)
+
+        number = Fraction(self._actual).numerator
+        if number < 1:
+            self._fail(check=check)
+
+        while number % base == 0:
+            number //= base
+        if number != 1:
+            self._fail(check=check)
+        return self

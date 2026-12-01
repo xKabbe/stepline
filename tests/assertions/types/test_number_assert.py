@@ -1296,3 +1296,56 @@ def test_assertion_is_not_multiple_of_fails_for_multiples_and_special_values(act
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "base"),
+    [
+        pytest.param(8, 2, id="int"),
+        pytest.param(1, 2, id="zeroth-power"),
+        pytest.param(2, 2, id="first-power"),
+        pytest.param(81, 3, id="base-three"),
+        pytest.param(1024.0, 2, id="whole-float"),
+        pytest.param(Decimal("1000"), 10, id="decimal"),
+        pytest.param(2**100, 2, id="big-int"),
+    ],
+)
+def test_assertion_is_power_of_passes_for_powers(actual: Number, base: int) -> None:
+    """
+    The check passes for whole-number powers of the base, including the zeroth power `1`, whatever the type.
+
+    Args:
+        actual: A power of the base.
+        base: The base to check against.
+    """
+    NumberAssert(actual).is_power_of(base)
+
+
+@pytest.mark.parametrize(
+    ("actual", "base"),
+    [
+        pytest.param(6, 2, id="int"),
+        pytest.param(0, 2, id="zero"),
+        pytest.param(-8, 2, id="negative"),
+        pytest.param(12, 3, id="base-three"),
+        pytest.param(2.5, 2, id="float"),
+        pytest.param(Fraction(1, 2), 2, id="fraction"),
+        pytest.param(float("inf"), 2, id="inf"),
+        pytest.param(float("nan"), 2, id="nan"),
+    ],
+)
+def test_assertion_is_power_of_fails_for_values_that_are_not_powers(actual: Number, base: int) -> None:
+    """
+    The check fails for values that are not powers, for zero, negative and fractional values, NaN and infinity.
+
+    Args:
+        actual: A number that is not a power of the base, NaN or infinite.
+        base: The base to check against.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_power_of(base)
+
+    assert error_info.value.failure.check == f"to be a power of {base!r}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
