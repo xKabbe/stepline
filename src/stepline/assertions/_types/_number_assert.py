@@ -25,10 +25,49 @@ def _is_nan(value: object) -> bool:
     return isinstance(value, float) and math.isnan(value)
 
 
+def _is_infinite(value: object) -> bool:
+    """
+    Tell whether a number is infinite.
+
+    Args:
+        value: The number to check.
+
+    Returns:
+        Whether the number is positive or negative infinity.
+    """
+    if isinstance(value, Decimal):
+        return value.is_infinite()
+    return isinstance(value, float) and math.isinf(value)
+
+
+def _is_close(
+    actual: int | float | Decimal | Fraction,
+    expected: int | float | Decimal | Fraction,
+    tolerance: int | float | Decimal | Fraction,
+) -> bool:
+    """
+    Tell whether two numbers are at most `tolerance` apart, calculated exactly.
+
+    Args:
+        actual: The checked number. Must not be NaN.
+        expected: The number to compare with. Must not be NaN.
+        tolerance: The largest distance that counts as close. Must not be negative or NaN.
+
+    Returns:
+        Whether the distance between both numbers is at most the tolerance.
+    """
+    if _is_infinite(actual) or _is_infinite(expected):
+        return actual == expected
+    if _is_infinite(tolerance):
+        return True
+    return abs(Fraction(actual) - Fraction(expected)) <= Fraction(tolerance)
+
+
 class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
     """Assertions for numbers: `int`, `float`, `Decimal` and `Fraction`, but not `bool`."""
 
     # TODO: Extend class-docstring with the list of checks and examples
+    # TODO: Add ValueError test cases (currently not tested)
 
     def is_positive(self) -> Self:
         """
@@ -384,4 +423,87 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
 
         if self._actual <= lower or self._actual >= upper:
             self._fail(check=check)
+        return self
+
+    def is_close_to(
+        self, expected: int | float | Decimal | Fraction, *, tolerance: int | float | Decimal | Fraction
+    ) -> Self:
+        """
+        Check that the value is close to the expected value, within an absolute tolerance.
+
+        The value passes if its distance to `expected` is at most `tolerance`, so a distance equal to the tolerance
+        passes. The distance is calculated exactly, without the rounding errors of `float`, and numbers of different
+        types can be mixed. An infinite value is only close to the same infinity. The check fails if the value or the
+        expected value is NaN.
+
+        Examples:
+            ```python
+            assert_that(0.1 + 0.2).is_close_to(0.3, tolerance=1e-9)
+            assert_that(sensor.temperature, description="temperature").is_close_to(21.5, tolerance=0.5)
+            ```
+
+        Args:
+            expected: The value that the checked value must be close to.
+            tolerance: The largest distance that passes. Must not be negative.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the distance is greater than the tolerance, or if the value or the expected value
+                is NaN.
+            ValueError: If `tolerance` is negative.
+        """
+        __tracebackhide__ = True
+
+        check = f"to be within {tolerance!r} of"
+
+        if _is_nan(value=self._actual) or _is_nan(value=expected):
+            self._fail(check=check, expected=expected)
+
+        if _is_nan(value=tolerance) or tolerance < 0:
+            raise ValueError("tolerance must not be negative or NaN")
+
+        if not _is_close(self._actual, expected, tolerance):
+            self._fail(check=check, expected=expected)
+        return self
+
+    def is_not_close_to(
+        self, expected: int | float | Decimal | Fraction, *, tolerance: int | float | Decimal | Fraction
+    ) -> Self:
+        """
+        Check that the value is not close to the given value, so that its distance is greater than the tolerance.
+
+        A distance equal to the tolerance counts as close and fails. The distance is calculated exactly, and numbers
+        of different types can be mixed. An infinite value is only close to the same infinity. The check fails if the
+        value or the given value is NaN.
+
+        Examples:
+            ```python
+            assert_that(new_price).is_not_close_to(old_price, tolerance=Decimal("0.01"))
+            ```
+
+        Args:
+            expected: The value that the checked value must not be close to.
+            tolerance: The largest distance that counts as close. Must not be negative.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the distance is at most the tolerance, or if the value or the given value is NaN.
+            ValueError: If `tolerance` is negative.
+        """
+        __tracebackhide__ = True
+
+        check = f"not to be within {tolerance!r} of"
+
+        if _is_nan(value=self._actual) or _is_nan(value=expected):
+            self._fail(check=check, expected=expected, negated=True)
+
+        if _is_nan(value=tolerance) or tolerance < 0:
+            raise ValueError("tolerance must not be negative or NaN")
+
+        if _is_close(self._actual, expected, tolerance):
+            self._fail(check=check, expected=expected, negated=True)
         return self

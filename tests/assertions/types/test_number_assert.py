@@ -701,3 +701,122 @@ def test_assertion_is_strictly_between_fails_for_values_on_or_outside_the_bounds
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "tolerance"),
+    [
+        pytest.param(0.1 + 0.2, 0.3, 1e-9, id="float-rounding"),
+        pytest.param(10, 10, 0, id="equal-with-zero-tolerance"),
+        pytest.param(10.5, 10, 0.5, id="on-the-tolerance"),
+        pytest.param(9.5, 10, 0.5, id="on-the-tolerance-below"),
+        pytest.param(Decimal("1.004"), 1, Decimal("0.005"), id="decimal"),
+        pytest.param(Fraction(1, 3), 0.333, 0.001, id="fraction-and-float"),
+        pytest.param(Decimal("0.3"), 0.3, 1e-9, id="decimal-and-float"),
+        pytest.param(float("inf"), float("inf"), 1, id="equal-infs"),
+    ],
+)
+def test_assertion_is_close_to_passes_for_values_within_the_tolerance(
+    actual: Number, expected: Number, tolerance: Number
+) -> None:
+    """
+    The check passes if the distance is at most the tolerance, also exactly on it and across number types.
+
+    Args:
+        actual: A number close to the expected one.
+        expected: The number to compare with.
+        tolerance: The largest distance that passes.
+    """
+    NumberAssert(actual).is_close_to(expected, tolerance=tolerance)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "tolerance"),
+    [
+        pytest.param(0.1 + 0.2, 0.3, 0, id="float-rounding-with-zero-tolerance"),
+        pytest.param(10.6, 10, 0.5, id="beyond-the-tolerance"),
+        pytest.param(9.4, 10, 0.5, id="beyond-the-tolerance-below"),
+        pytest.param(Decimal("1.006"), 1, Decimal("0.005"), id="decimal"),
+        pytest.param(float("inf"), 10**100, 1, id="inf-and-big-int"),
+        pytest.param(float("inf"), float("-inf"), 1, id="opposite-infs"),
+        pytest.param(float("nan"), 0, 1, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 0, 1, id="decimal-nan-actual"),
+        pytest.param(0, float("nan"), 1, id="nan-expected"),
+    ],
+)
+def test_assertion_is_close_to_fails_for_values_beyond_the_tolerance(
+    actual: Number, expected: Number, tolerance: Number
+) -> None:
+    """
+    The check fails if the distance is greater than the tolerance, or if the value or the expected value is NaN.
+
+    Args:
+        actual: A number too far from the expected one, or NaN.
+        expected: The number to compare with, or NaN.
+        tolerance: The largest distance that passes.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_close_to(expected, tolerance=tolerance)
+
+    assert error_info.value.failure.check == f"to be within {tolerance!r} of"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is expected
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "tolerance"),
+    [
+        pytest.param(0.1 + 0.2, 0.3, 0, id="float-rounding-with-zero-tolerance"),
+        pytest.param(10.6, 10, 0.5, id="beyond-the-tolerance"),
+        pytest.param(9.4, 10, 0.5, id="beyond-the-tolerance-below"),
+        pytest.param(Decimal("1.006"), 1, Decimal("0.005"), id="decimal"),
+        pytest.param(float("inf"), 10**100, 1, id="inf-and-big-int"),
+        pytest.param(float("inf"), float("-inf"), 1, id="opposite-infs"),
+    ],
+)
+def test_assertion_is_not_close_to_passes_for_values_beyond_the_tolerance(
+    actual: Number, expected: Number, tolerance: Number
+) -> None:
+    """
+    The check passes if the distance is greater than the tolerance, also across number types.
+
+    Args:
+        actual: A number too far from the given one.
+        expected: The number to compare with.
+        tolerance: The largest distance that counts as close.
+    """
+    NumberAssert(actual).is_not_close_to(expected, tolerance=tolerance)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "tolerance"),
+    [
+        pytest.param(0.1 + 0.2, 0.3, 1e-9, id="float-rounding"),
+        pytest.param(10, 10, 0, id="equal-with-zero-tolerance"),
+        pytest.param(10.5, 10, 0.5, id="on-the-tolerance"),
+        pytest.param(Decimal("0.3"), 0.3, 1e-9, id="decimal-and-float"),
+        pytest.param(float("inf"), float("inf"), 1, id="equal-infs"),
+        pytest.param(float("nan"), 0, 1, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 0, 1, id="decimal-nan-actual"),
+        pytest.param(0, float("nan"), 1, id="nan-expected"),
+    ],
+)
+def test_assertion_is_not_close_to_fails_for_values_within_the_tolerance_and_nan(
+    actual: Number, expected: Number, tolerance: Number
+) -> None:
+    """
+    The check fails if the distance is at most the tolerance, or if the value or the given value is NaN.
+
+    Args:
+        actual: A number close to the given one, or NaN.
+        expected: The number to compare with, or NaN.
+        tolerance: The largest distance that counts as close.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_not_close_to(expected, tolerance=tolerance)
+
+    assert error_info.value.failure.check == f"not to be within {tolerance!r} of"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is expected
+    assert error_info.value.failure.negated
