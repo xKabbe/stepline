@@ -726,3 +726,76 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         ):
             self._fail(check="to be odd")
         return self
+
+    def is_multiple_of(self, divisor: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value is a whole-number multiple of the divisor.
+
+        The check is calculated exactly, so `Decimal("0.3")` is a multiple of `Decimal("0.1")`. The `float` values
+        `0.3` and `0.1` are not, because `float` cannot store them exactly; use `Decimal` for such values. Zero is a
+        multiple of every divisor, and the signs of value and divisor do not matter. The check fails if the value is
+        NaN or infinite.
+
+        Examples:
+            ```python
+            assert_that(page_size, description="page size").is_multiple_of(10)
+            assert_that(cash_price).is_multiple_of(Decimal("0.05"))
+            ```
+
+        Args:
+            divisor: The number that the value must be a multiple of. Must be a finite number other than zero.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not a multiple of the divisor, or if it is NaN or infinite.
+            ValueError: If `divisor` is zero, NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=divisor) or _is_infinite(value=divisor) or divisor == 0:
+            raise ValueError("divisor must be a finite number other than zero")
+
+        if (
+            _is_nan(value=self._actual)
+            or _is_infinite(value=self._actual)
+            or (Fraction(self._actual) / Fraction(divisor)).denominator != 1
+        ):
+            self._fail(check=f"to be a multiple of {divisor!r}")
+        return self
+
+    def is_not_multiple_of(self, divisor: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the value is not a whole-number multiple of the divisor.
+
+        The check is calculated exactly, so `Decimal("0.35")` is not a multiple of `Decimal("0.1")`. Zero is a
+        multiple of every divisor and fails. The check fails if the value is NaN or infinite.
+
+        Examples:
+            ```python
+            assert_that(batch_size, description="batch size").is_not_multiple_of(1024)
+            ```
+
+        Args:
+            divisor: The number that the value must not be a multiple of. Must be a finite number other than zero.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is a multiple of the divisor, or if it is NaN or infinite.
+            ValueError: If `divisor` is zero, NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=divisor) or _is_infinite(value=divisor) or divisor == 0:
+            raise ValueError("divisor must be a finite number other than zero")
+
+        if (
+            _is_nan(value=self._actual)
+            or _is_infinite(value=self._actual)
+            or (Fraction(self._actual) / Fraction(divisor)).denominator == 1
+        ):
+            self._fail(check=f"not to be a multiple of {divisor!r}", negated=True)
+        return self

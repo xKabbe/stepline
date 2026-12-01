@@ -1194,3 +1194,105 @@ def test_assertion_is_odd_fails_for_even_numbers_and_numbers_with_a_fraction_par
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "divisor"),
+    [
+        pytest.param(15, 5, id="int"),
+        pytest.param(0, 7, id="zero"),
+        pytest.param(-15, 5, id="negative-int"),
+        pytest.param(15, -5, id="negative-divisor"),
+        pytest.param(7.5, 2.5, id="floats"),
+        pytest.param(Decimal("0.3"), Decimal("0.1"), id="decimals"),
+        pytest.param(Fraction(3, 4), Fraction(1, 4), id="fractions"),
+        pytest.param(10, 2.5, id="int-and-float"),
+    ],
+)
+def test_assertion_is_multiple_of_passes_for_multiples(actual: Number, divisor: Number) -> None:
+    """
+    The check passes for exact multiples, including zero, negative values and mixed number types.
+
+    Args:
+        actual: A multiple of the divisor.
+        divisor: The number to divide by.
+    """
+    NumberAssert(actual).is_multiple_of(divisor)
+
+
+@pytest.mark.parametrize(
+    ("actual", "divisor"),
+    [
+        pytest.param(14, 5, id="int"),
+        pytest.param(0.3, 0.1, id="float-rounding"),
+        pytest.param(Decimal("0.35"), Decimal("0.1"), id="decimals"),
+        pytest.param(Fraction(1, 3), Fraction(1, 2), id="fractions"),
+        pytest.param(float("inf"), 5, id="inf"),
+        pytest.param(float("nan"), 5, id="nan"),
+        pytest.param(Decimal("NaN"), 5, id="decimal-nan"),
+    ],
+)
+def test_assertion_is_multiple_of_fails_for_values_that_are_not_multiples(actual: Number, divisor: Number) -> None:
+    """
+    The check fails for values that are not exact multiples, including `float` rounding, and for NaN and infinity.
+
+    Args:
+        actual: A number that is not a multiple of the divisor, NaN or infinite.
+        divisor: The number to divide by.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_multiple_of(divisor)
+
+    assert error_info.value.failure.check == f"to be a multiple of {divisor!r}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "divisor"),
+    [
+        pytest.param(14, 5, id="int"),
+        pytest.param(0.3, 0.1, id="float-rounding"),
+        pytest.param(Decimal("0.35"), Decimal("0.1"), id="decimals"),
+        pytest.param(Fraction(1, 3), Fraction(1, 2), id="fractions"),
+    ],
+)
+def test_assertion_is_not_multiple_of_passes_for_values_that_are_not_multiples(actual: Number, divisor: Number) -> None:
+    """
+    The check passes for values that are not exact multiples, including `float` rounding.
+
+    Args:
+        actual: A number that is not a multiple of the divisor.
+        divisor: The number to divide by.
+    """
+    NumberAssert(actual).is_not_multiple_of(divisor)
+
+
+@pytest.mark.parametrize(
+    ("actual", "divisor"),
+    [
+        pytest.param(15, 5, id="int"),
+        pytest.param(0, 7, id="zero"),
+        pytest.param(-15, 5, id="negative-int"),
+        pytest.param(Decimal("0.3"), Decimal("0.1"), id="decimals"),
+        pytest.param(float("inf"), 5, id="inf"),
+        pytest.param(float("nan"), 5, id="nan"),
+        pytest.param(Decimal("NaN"), 5, id="decimal-nan"),
+    ],
+)
+def test_assertion_is_not_multiple_of_fails_for_multiples_and_special_values(actual: Number, divisor: Number) -> None:
+    """
+    The check fails for exact multiples, including zero, and for NaN and infinite values.
+
+    Args:
+        actual: A multiple of the divisor, NaN or infinite.
+        divisor: The number to divide by.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_not_multiple_of(divisor)
+
+    assert error_info.value.failure.check == f"not to be a multiple of {divisor!r}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.negated
