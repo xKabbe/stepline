@@ -842,3 +842,34 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if number != 1:
             self._fail(check=check)
         return self
+
+    def is_prime(self) -> Self:
+        """
+        Check that the value is a prime number.
+
+        A prime number is a whole number greater than 1 that is divisible only by 1 and by itself. Like
+        `is_whole_number`, the check looks at the value, not at the type, so `7.0` passes. The check fails for 0, 1,
+        negative values, values with a fractional part, and for NaN and infinite values.
+
+        Examples:
+            ```python
+            assert_that(hash_table.capacity, description="capacity").is_prime()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not a prime number, or if it is NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        check = "to be a prime number"
+
+        if _is_nan(value=self._actual) or _is_infinite(value=self._actual) or Fraction(self._actual).denominator != 1:
+            self._fail(check=check)
+
+        number = Fraction(self._actual).numerator
+        if number < 2 or any(number % divisor == 0 for divisor in range(2, math.isqrt(number) + 1)):
+            self._fail(check=check)
+        return self

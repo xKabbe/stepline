@@ -1349,3 +1349,57 @@ def test_assertion_is_power_of_fails_for_values_that_are_not_powers(actual: Numb
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(2, id="smallest-prime"),
+        pytest.param(3, id="odd-prime"),
+        pytest.param(97, id="int"),
+        pytest.param(7.0, id="whole-float"),
+        pytest.param(Decimal("13"), id="decimal"),
+        pytest.param(Fraction(11, 1), id="fraction"),
+        pytest.param(7919, id="bigger-prime"),
+    ],
+)
+def test_assertion_is_prime_passes_for_prime_numbers(actual: Number) -> None:
+    """
+    The check passes for prime numbers, including the smallest prime 2, whatever their type.
+
+    Args:
+        actual: A prime number.
+    """
+    NumberAssert(actual).is_prime()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(1, id="one"),
+        pytest.param(-7, id="negative"),
+        pytest.param(4, id="even"),
+        pytest.param(9, id="odd-composite"),
+        pytest.param(91, id="composite"),
+        pytest.param(2.5, id="float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_prime_fails_for_other_numbers(actual: Number) -> None:
+    """
+    The check fails for composite numbers, 0, 1, negative and fractional values, NaN and infinity.
+
+    Args:
+        actual: A number that is not prime, NaN or infinite.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_prime()
+
+    assert error_info.value.failure.check == "to be a prime number"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
