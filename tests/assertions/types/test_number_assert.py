@@ -1038,3 +1038,57 @@ def test_assertion_has_absolute_value_less_than_fails_for_absolute_values_that_a
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is value
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(3, id="int"),
+        pytest.param(0, id="zero"),
+        pytest.param(-7, id="negative-int"),
+        pytest.param(2.0, id="whole-float"),
+        pytest.param(Decimal("4.00"), id="whole-decimal"),
+        pytest.param(Fraction(6, 3), id="whole-fraction"),
+        pytest.param(10**100, id="big-int"),
+        pytest.param(Decimal("1E+30"), id="huge-decimal"),
+        pytest.param(Decimal("12345678901234567890123456789"), id="decimal-beyond-precision"),
+    ],
+)
+def test_assertion_is_whole_number_passes_for_whole_numbers(actual: Number) -> None:
+    """
+    The check passes for values without a fractional part, whatever their type and size.
+
+    Args:
+        actual: A whole number, also as `float`, `Decimal` or `Fraction`.
+    """
+    NumberAssert(actual).is_whole_number()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(2.5, id="float"),
+        pytest.param(Decimal("4.01"), id="decimal"),
+        pytest.param(Fraction(1, 3), id="fraction"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal("Infinity"), id="decimal-inf"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+        pytest.param(Decimal("12345678901234567890123456789.5"), id="decimal-beyond-precision"),
+    ],
+)
+def test_assertion_is_whole_number_fails_for_numbers_with_a_fraction_part(actual: Number) -> None:
+    """
+    The check fails for values with a fractional part, and for NaN and infinite values.
+
+    Args:
+        actual: A number with a fractional part, NaN or infinite.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_whole_number()
+
+    assert error_info.value.failure.check == "to be a whole number"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated

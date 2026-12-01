@@ -642,3 +642,28 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual) or _is_nan(value=value) or abs(self._actual) >= value:
             self._fail(check="to have an absolute value less than", expected=value, found=abs(self._actual))
         return self
+
+    def is_whole_number(self) -> Self:
+        """
+        Check that the value has no fractional part.
+
+        The check looks at the value, not at the type, so `2.0`, `Decimal("4.00")` and `Fraction(6, 3)` pass as well
+        as `2`. To check for the type `int`, use `is_instance_of(int)`. The check fails if the value is NaN or
+        infinite.
+
+        Examples:
+            ```python
+            assert_that(order.total / item.price, description="number of items").is_whole_number()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value has a fractional part, or if it is NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_infinite(value=self._actual) or Fraction(self._actual).denominator != 1:
+            self._fail(check="to be a whole number")
+        return self
