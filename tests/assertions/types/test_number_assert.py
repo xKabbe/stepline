@@ -820,3 +820,63 @@ def test_assertion_is_not_close_to_fails_for_values_within_the_tolerance_and_nan
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is expected
     assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "percent"),
+    [
+        pytest.param(105, 100, 5, id="on-the-limit-above"),
+        pytest.param(95, 100, 5, id="on-the-limit-below"),
+        pytest.param(100, 100, 0, id="equal-with-zero-percent"),
+        pytest.param(Decimal("10.2"), 10, 2, id="decimal"),
+        pytest.param(-103, -100, 5, id="negative-values"),
+        pytest.param(0, 0, 10, id="both-zero"),
+        pytest.param(1.1, 1, 10.0000001, id="float-percent"),
+    ],
+)
+def test_assertion_is_within_percent_of_passes_for_values_within_the_percentage(
+    actual: Number, expected: Number, percent: Number
+) -> None:
+    """
+    The check passes if the distance is at most the percentage of the expected value, also exactly on the limit.
+
+    Args:
+        actual: A number close enough to the expected one.
+        expected: The number to compare with.
+        percent: The allowed distance in percent of the absolute expected value.
+    """
+    NumberAssert(actual).is_within_percent_of(expected, percent=percent)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected", "percent"),
+    [
+        pytest.param(106, 100, 5, id="beyond-the-limit-above"),
+        pytest.param(94, 100, 5, id="beyond-the-limit-below"),
+        pytest.param(101, 100, 0, id="different-with-zero-percent"),
+        pytest.param(0.001, 0, 50, id="expected-zero"),
+        pytest.param(103, -100, 5, id="opposite-sign"),
+        pytest.param(float("inf"), 100, 5, id="inf"),
+        pytest.param(float("nan"), 100, 5, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 100, 5, id="decimal-nan-actual"),
+        pytest.param(100, float("nan"), 5, id="nan-expected"),
+    ],
+)
+def test_assertion_is_within_percent_of_fails_for_values_beyond_the_percentage(
+    actual: Number, expected: Number, percent: Number
+) -> None:
+    """
+    The check fails if the distance is beyond the percentage, or if a value is NaN or infinite.
+
+    Args:
+        actual: A number too far from the expected one, NaN or infinite.
+        expected: The number to compare with, or NaN.
+        percent: The allowed distance in percent of the absolute expected value.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_within_percent_of(expected, percent=percent)
+
+    assert error_info.value.failure.check == f"to be within {percent!r} percent of"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is expected
+    assert not error_info.value.failure.negated

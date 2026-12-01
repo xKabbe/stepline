@@ -507,3 +507,54 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_close(self._actual, expected, tolerance):
             self._fail(check=check, expected=expected, negated=True)
         return self
+
+    def is_within_percent_of(
+        self, expected: int | float | Decimal | Fraction, *, percent: int | float | Decimal | Fraction
+    ) -> Self:
+        """
+        Check that the value is close to the expected value, within a percentage of the expected value.
+
+        The allowed distance is `percent` percent of the absolute expected value, so `105` is within 5 percent of
+        `100`, and so is `95`. A distance equal to the allowed one passes. The distance is calculated exactly, and
+        numbers of different types can be mixed. If the expected value is zero, only zero passes. The check fails if
+        the value or the expected value is NaN or infinite.
+
+        Examples:
+            ```python
+            assert_that(response_time, description="response time").is_within_percent_of(200, percent=10)
+            assert_that(invoice.total).is_within_percent_of(Decimal("99.90"), percent=1)
+            ```
+
+        Args:
+            expected: The value that the checked value must be close to.
+            percent: The allowed distance in percent of the absolute expected value. Must be a finite number that is
+                not negative.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the distance is greater than the allowed one, or if the value or the expected
+                value is NaN or infinite.
+            ValueError: If `percent` is negative, NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        check = f"to be within {percent!r} percent of"
+
+        if (
+            _is_nan(value=self._actual)
+            or _is_nan(value=expected)
+            or _is_infinite(value=self._actual)
+            or _is_infinite(value=expected)
+        ):
+            self._fail(check=check, expected=expected)
+
+        if _is_nan(value=percent) or _is_infinite(value=percent) or percent < 0:
+            raise ValueError("percent must not be negative or NaN")
+
+        distance = abs(Fraction(self._actual) - Fraction(expected))
+        allowed = abs(Fraction(expected)) * Fraction(percent) / 100
+        if distance > allowed:
+            self._fail(check=check, expected=expected)
+        return self
