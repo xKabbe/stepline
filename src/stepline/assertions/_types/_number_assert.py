@@ -558,3 +558,87 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if distance > allowed:
             self._fail(check=check, expected=expected)
         return self
+
+    def has_absolute_value(self, value: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the absolute value equals the given value.
+
+        The sign of the checked value does not matter, so both `5` and `-5` have the absolute value `5`. Numbers of
+        different types are compared by their value. The check fails if the checked or the given value is NaN, and for
+        a negative given value, because no absolute value is negative.
+
+        Examples:
+            ```python
+            assert_that(balance_change, description="balance change").has_absolute_value(50)
+            ```
+
+        Args:
+            value: The absolute value that the checked value must have.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the absolute value differs from the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=value) or value < 0 or abs(self._actual) != value:
+            self._fail(check="to have an absolute value of", expected=value, found=abs(self._actual))
+        return self
+
+    def has_absolute_value_greater_than(self, value: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the absolute value is greater than the given value.
+
+        The sign of the checked value does not matter, so `-6` passes for `5`. The given value itself does not pass.
+        Numbers of different types are compared by their value. The check fails if the checked or the given value is
+        NaN.
+
+        Examples:
+            ```python
+            assert_that(price_change, description="price change").has_absolute_value_greater_than(Decimal("0.01"))
+            ```
+
+        Args:
+            value: The value that the absolute value must be greater than.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the absolute value is not greater than the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=value) or abs(self._actual) <= value:
+            self._fail(check="to have an absolute value greater than", expected=value, found=abs(self._actual))
+        return self
+
+    def has_absolute_value_less_than(self, value: int | float | Decimal | Fraction) -> Self:
+        """
+        Check that the absolute value is less than the given value.
+
+        The sign of the checked value does not matter, so `-4` passes for `5`. The given value itself does not pass.
+        Numbers of different types are compared by their value. The check fails if the checked or the given value is
+        NaN.
+
+        Examples:
+            ```python
+            assert_that(sensor.offset, description="sensor offset").has_absolute_value_less_than(0.5)
+            ```
+
+        Args:
+            value: The value that the absolute value must be less than.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the absolute value is not less than the given value, or if either value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_nan(value=value) or abs(self._actual) >= value:
+            self._fail(check="to have an absolute value less than", expected=value, found=abs(self._actual))
+        return self

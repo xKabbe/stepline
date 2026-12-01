@@ -880,3 +880,161 @@ def test_assertion_is_within_percent_of_fails_for_values_beyond_the_percentage(
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is expected
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "value"),
+    [
+        pytest.param(-5, 5, id="negative-int"),
+        pytest.param(5, 5, id="positive-int"),
+        pytest.param(-2.5, 2.5, id="float"),
+        pytest.param(Decimal("-0.5"), Fraction(1, 2), id="decimal-and-fraction"),
+        pytest.param(0, 0, id="zero"),
+        pytest.param(-0.0, 0, id="negative-zero"),
+        pytest.param(float("-inf"), float("inf"), id="negative-inf"),
+    ],
+)
+def test_assertion_has_absolute_value_passes_for_matching_absolute_values(actual: Number, value: Number) -> None:
+    """
+    The check passes if the absolute value equals the given value, whatever the sign and across number types.
+
+    Args:
+        actual: A number whose absolute value matches the given one.
+        value: The absolute value to compare with.
+    """
+    NumberAssert(actual).has_absolute_value(value)
+
+
+@pytest.mark.parametrize(
+    ("actual", "value"),
+    [
+        pytest.param(-5, -5, id="negative-expected-value"),
+        pytest.param(-5, 4, id="different"),
+        pytest.param(2.5, 2.4, id="float"),
+        pytest.param(float("nan"), 0, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 0, id="decimal-nan-actual"),
+    ],
+)
+def test_assertion_has_absolute_value_fails_for_other_absolute_values(actual: Number, value: Number) -> None:
+    """
+    The check fails if the absolute value differs, if the given value is negative, or if a value is NaN.
+
+    Args:
+        actual: A number whose absolute value does not match, or NaN.
+        value: The absolute value to compare with, possibly negative.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).has_absolute_value(value)
+
+    assert error_info.value.failure.check == "to have an absolute value of"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is value
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "value"),
+    [
+        pytest.param(-6, 5, id="negative-int"),
+        pytest.param(6, 5, id="positive-int"),
+        pytest.param(-2.5, 2, id="float"),
+        pytest.param(Decimal("-0.51"), Fraction(1, 2), id="decimal-and-fraction"),
+        pytest.param(float("-inf"), 10**100, id="negative-inf"),
+    ],
+)
+def test_assertion_has_absolute_value_greater_than_passes_for_greater_absolute_values(
+    actual: Number, value: Number
+) -> None:
+    """
+    The check passes if the absolute value is greater than the given value, whatever the sign.
+
+    Args:
+        actual: A number whose absolute value is greater than the given one.
+        value: The value to compare the absolute value with.
+    """
+    NumberAssert(actual).has_absolute_value_greater_than(value)
+
+
+@pytest.mark.parametrize(
+    ("actual", "value"),
+    [
+        pytest.param(-5, 5, id="equal"),
+        pytest.param(4, 5, id="smaller"),
+        pytest.param(-4.9, 5, id="smaller-negative"),
+        pytest.param(0, 0, id="zero"),
+        pytest.param(float("nan"), 0, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 0, id="decimal-nan-actual"),
+        pytest.param(5, Decimal("NaN"), id="decimal-nan-value"),
+    ],
+)
+def test_assertion_has_absolute_value_greater_than_fails_for_absolute_values_that_are_not_greater(
+    actual: Number, value: Number
+) -> None:
+    """
+    The check fails if the absolute value is equal to or smaller than the given value, or if a value is NaN.
+
+    Args:
+        actual: A number whose absolute value is not greater than the given one, or NaN.
+        value: The value to compare the absolute value with.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).has_absolute_value_greater_than(value)
+
+    assert error_info.value.failure.check == "to have an absolute value greater than"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is value
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "value"),
+    [
+        pytest.param(-4, 5, id="negative-int"),
+        pytest.param(4, 5, id="positive-int"),
+        pytest.param(-0.5, 1, id="float"),
+        pytest.param(0, 1, id="zero"),
+        pytest.param(Decimal("-0.49"), Fraction(1, 2), id="decimal-and-fraction"),
+    ],
+)
+def test_assertion_has_absolute_value_less_than_passes_for_smaller_absolute_values(
+    actual: Number, value: Number
+) -> None:
+    """
+    The check passes if the absolute value is less than the given value, whatever the sign.
+
+    Args:
+        actual: A number whose absolute value is less than the given one.
+        value: The value to compare the absolute value with.
+    """
+    NumberAssert(actual).has_absolute_value_less_than(value)
+
+
+@pytest.mark.parametrize(
+    ("actual", "value"),
+    [
+        pytest.param(-5, 5, id="equal"),
+        pytest.param(6, 5, id="greater"),
+        pytest.param(-5.1, 5, id="greater-negative"),
+        pytest.param(float("-inf"), 10**100, id="negative-inf"),
+        pytest.param(float("nan"), 1, id="nan-actual"),
+        pytest.param(Decimal("NaN"), 1, id="decimal-nan-actual"),
+        pytest.param(5, Decimal("NaN"), id="decimal-nan-value"),
+    ],
+)
+def test_assertion_has_absolute_value_less_than_fails_for_absolute_values_that_are_not_smaller(
+    actual: Number, value: Number
+) -> None:
+    """
+    The check fails if the absolute value is equal to or greater than the given value, or if a value is NaN.
+
+    Args:
+        actual: A number whose absolute value is not less than the given one, or NaN.
+        value: The value to compare the absolute value with.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).has_absolute_value_less_than(value)
+
+    assert error_info.value.failure.check == "to have an absolute value less than"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is value
+    assert not error_info.value.failure.negated
