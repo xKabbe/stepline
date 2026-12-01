@@ -1092,3 +1092,105 @@ def test_assertion_is_whole_number_fails_for_numbers_with_a_fraction_part(actual
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(2, id="int"),
+        pytest.param(-4, id="negative-int"),
+        pytest.param(6.0, id="whole-float"),
+        pytest.param(Decimal("8"), id="decimal"),
+        pytest.param(Fraction(10, 1), id="fraction"),
+        pytest.param(Decimal("1E+30"), id="huge-decimal"),
+    ],
+)
+def test_assertion_is_even_passes_for_even_numbers(actual: Number) -> None:
+    """
+    The check passes for even whole numbers, including zero and negative ones, whatever their type.
+
+    Args:
+        actual: An even whole number.
+    """
+    NumberAssert(actual).is_even()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(1, id="odd-int"),
+        pytest.param(-3, id="negative-odd-int"),
+        pytest.param(2.5, id="float"),
+        pytest.param(Fraction(1, 2), id="fraction"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_even_fails_for_odd_numbers_and_numbers_with_a_fraction_part(actual: Number) -> None:
+    """
+    The check fails for odd numbers, for values with a fractional part, and for NaN and infinite values.
+
+    Args:
+        actual: An odd number, a number with a fractional part, NaN or infinite.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_even()
+
+    assert error_info.value.failure.check == "to be even"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(1, id="int"),
+        pytest.param(-3, id="negative-int"),
+        pytest.param(5.0, id="whole-float"),
+        pytest.param(Decimal("7"), id="decimal"),
+        pytest.param(Fraction(9, 1), id="fraction"),
+        pytest.param(Decimal("12345678901234567890123456789"), id="decimal-beyond-precision"),
+    ],
+)
+def test_assertion_is_odd_passes_for_odd_numbers(actual: Number) -> None:
+    """
+    The check passes for odd whole numbers, including negative ones, whatever their type.
+
+    Args:
+        actual: An odd whole number.
+    """
+    NumberAssert(actual).is_odd()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(2, id="even-int"),
+        pytest.param(-4, id="negative-even-int"),
+        pytest.param(1.5, id="float"),
+        pytest.param(Fraction(1, 3), id="fraction"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_odd_fails_for_even_numbers_and_numbers_with_a_fraction_part(actual: Number) -> None:
+    """
+    The check fails for even numbers, including zero, values with a fractional part, NaN and infinite values.
+
+    Args:
+        actual: An even number, a number with a fractional part, NaN or infinite.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_odd()
+
+    assert error_info.value.failure.check == "to be odd"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated

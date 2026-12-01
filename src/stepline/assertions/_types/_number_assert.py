@@ -667,3 +667,62 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual) or _is_infinite(value=self._actual) or Fraction(self._actual).denominator != 1:
             self._fail(check="to be a whole number")
         return self
+
+    def is_even(self) -> Self:
+        """
+        Check that the value is an even whole number.
+
+        Like `is_whole_number`, the check looks at the value, not at the type, so `6.0` and `Decimal("8")` pass as
+        well as `6`. Zero is even. The check fails for values with a fractional part, and for NaN and infinite values.
+
+        Examples:
+            ```python
+            assert_that(len(players), description="number of players").is_even()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is odd, has a fractional part, or is NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        if (
+            _is_nan(value=self._actual)
+            or _is_infinite(value=self._actual)
+            or Fraction(self._actual).denominator != 1
+            or Fraction(self._actual).numerator % 2 == 1
+        ):
+            self._fail(check="to be even")
+        return self
+
+    def is_odd(self) -> Self:
+        """
+        Check that the value is an odd whole number.
+
+        Like `is_whole_number`, the check looks at the value, not at the type, so `5.0` and `Decimal("7")` pass as
+        well as `5`. Negative odd numbers such as `-3` pass, too. The check fails for values with a fractional part,
+        and for NaN and infinite values.
+
+        Examples:
+            ```python
+            assert_that(jury.size, description="jury size").is_odd()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is even, has a fractional part, or is NaN or infinite.
+        """
+        __tracebackhide__ = True
+
+        if (
+            _is_nan(value=self._actual)
+            or _is_infinite(value=self._actual)
+            or Fraction(self._actual).denominator != 1
+            or Fraction(self._actual).numerator % 2 == 0
+        ):
+            self._fail(check="to be odd")
+        return self
