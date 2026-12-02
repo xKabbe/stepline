@@ -1604,3 +1604,99 @@ def test_assertion_is_not_nan_fails_for_nan(actual: Number) -> None:
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(float("-inf"), id="negative-inf"),
+        pytest.param(Decimal("Infinity"), id="decimal-inf"),
+        pytest.param(Decimal("-Infinity"), id="decimal-negative-inf"),
+        pytest.param(1e308 * 10, id="overflowed-float"),
+    ],
+)
+def test_assertion_is_infinite_passes_for_infinite_values(actual: Number) -> None:
+    """
+    The check passes for both signs of infinity, also for a `float` calculation that overflows.
+
+    Args:
+        actual: Positive or negative infinity.
+    """
+    NumberAssert(actual).is_infinite()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(10**1000, id="huge-int"),
+        pytest.param(1.7976931348623157e308, id="largest-float"),
+        pytest.param(Decimal("1e1000"), id="huge-decimal"),
+        pytest.param(Fraction(1, 3), id="fraction"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+    ],
+)
+def test_assertion_is_infinite_fails_for_finite_values_and_nan(actual: Number) -> None:
+    """
+    The check fails for finite values, however large, and for NaN.
+
+    Args:
+        actual: A finite number or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_infinite()
+
+    assert error_info.value.failure.check == "to be infinite"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(10**1000, id="huge-int"),
+        pytest.param(1.7976931348623157e308, id="largest-float"),
+        pytest.param(-2.5, id="float"),
+        pytest.param(Decimal("1e1000"), id="huge-decimal"),
+        pytest.param(Fraction(1, 3), id="fraction"),
+    ],
+)
+def test_assertion_is_finite_passes_for_finite_values(actual: Number) -> None:
+    """
+    The check passes for finite values, however large, including the largest `float`.
+
+    Args:
+        actual: A finite number.
+    """
+    NumberAssert(actual).is_finite()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(float("-inf"), id="negative-inf"),
+        pytest.param(Decimal("Infinity"), id="decimal-inf"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_finite_fails_for_infinite_values_and_nan(actual: Number) -> None:
+    """
+    The check fails for both signs of infinity and for every kind of NaN.
+
+    Args:
+        actual: An infinite value or NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_finite()
+
+    assert error_info.value.failure.check == "to be finite"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated

@@ -1028,3 +1028,51 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual):
             self._fail(check="not to be NaN", negated=True)
         return self
+
+    def is_infinite(self) -> Self:
+        """
+        Check that the value is positive or negative infinity.
+
+        Both signs pass. Only `float` and `Decimal` can be infinite. A very large `int`, `Decimal` or `Fraction` is
+        still finite, while a `float` calculation that exceeds the largest `float` results in infinity. NaN is not
+        infinite and fails.
+
+        Examples:
+            ```python
+            assert_that(connection.timeout, description="timeout without limit").is_infinite()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is finite or NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or not _is_infinite(value=self._actual):
+            self._fail(check="to be infinite")
+        return self
+
+    def is_finite(self) -> Self:
+        """
+        Check that the value is a finite number, so neither infinite nor NaN.
+
+        `int` and `Fraction` are always finite, however large they are. Unlike `is_not_nan`, infinite values fail.
+
+        Examples:
+            ```python
+            assert_that(sensor.reading, description="sensor reading").is_finite()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is infinite or NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual) or _is_infinite(value=self._actual):
+            self._fail(check="to be finite")
+        return self
