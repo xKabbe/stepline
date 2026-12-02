@@ -1,10 +1,14 @@
 """Tests for the generic assertions that work for every value."""
 
+import re
 from collections.abc import Callable, Collection, Mapping
 from datetime import date, datetime
+from functools import partial
+from typing import Any
 
 import pytest
 
+from stepline._core.failure import NotSet
 from stepline.assertions import ObjectAssert
 from stepline.errors import AssertionFailedError
 
@@ -69,6 +73,27 @@ INSTANCES_OF_OTHER_TYPES = [
     pytest.param("text", bytes, id="string-is-not-bytes"),
     pytest.param(date(2026, 1, 1), datetime, id="date-is-not-datetime"),
 ]
+
+
+def is_even(number: int) -> bool:
+    """Tell whether a number is even, as a named predicate for the tests."""
+    return number % 2 == 0
+
+
+def is_at_least(minimum: int, number: int) -> bool:
+    """Tell whether a number is at least the minimum, as a base for a `partial` predicate."""
+    return number >= minimum
+
+
+class IsPositive:
+    """A callable object without a `__name__`, as a predicate for the tests."""
+
+    def __call__(self, number: int) -> bool:
+        """Tell whether a number is positive."""
+        return number > 0
+
+
+DIGITS = re.compile(r"\d+")
 
 
 @pytest.mark.parametrize(("actual", "expected"), EQUAL_VALUES)
@@ -320,6 +345,7 @@ def test_assertion_returns_itself_for_chaining() -> None:
     assert assertion.is_instance_of(int) is assertion
     assert assertion.is_not_instance_of(str) is assertion
     assert assertion.is_not_none().is_equal_to(status_code).is_instance_of(int) is assertion
+    assert assertion.satisfies(lambda value: value == 404) is assertion
 
 
 def test_assertion_failure_holds_the_actual_value_and_description() -> None:
@@ -343,3 +369,99 @@ def test_assertion_failure_has_no_description_by_default() -> None:
     assert error_info.value.failure.actual == status_code
     assert error_info.value.failure.description is None
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "predicate"),
+    [
+        pytest.param(4, is_even, id="named-function"),
+        pytest.param(4, lambda n: n > 3, id="lambda"),  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+        pytest.param("123", DIGITS.fullmatch, id="match-object"),
+        pytest.param([1], len, id="truthy-number"),
+        pytest.param(5, partial(is_at_least, 3), id="partial"),
+        pytest.param(5, IsPositive(), id="callable-object"),
+    ],
+)
+def test_assertion_satisfies_passes_for_values_that_satisfy_the_condition(
+    actual: object, predicate: Callable[[Any], object]
+) -> None:
+    """
+    The check passes if the predicate returns a truthy result, whatever kind of callable it is.
+
+    Args:
+        actual: The value to check.
+        predicate: A condition that the value satisfies.
+    """
+    ObjectAssert(actual).satisfies(predicate)
+
+
+@pytest.mark.parametrize(
+    ("actual", "predicate", "label", "check"),
+    [
+        pytest.param(5, is_even, None, "to satisfy is_even", id="named-function"),
+        pytest.param(
+            5,
+            lambda n: n % 2 == 0,  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+            None,
+            "to satisfy the given condition",
+            id="lambda-without-label",
+        ),
+        pytest.param(
+            5,
+            lambda n: n % 2 == 0,  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+            "an even number",
+            "to satisfy an even number",
+            id="lambda-with-label",
+        ),
+        pytest.param(5, is_even, "an even number", "to satisfy an even number", id="label-over-name"),
+        pytest.param(
+            5,
+            lambda n: n % 2 == 0,  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+            "",
+            "to satisfy the given condition",
+            id="empty-label",
+        ),
+        pytest.param("abc", DIGITS.fullmatch, None, "to satisfy fullmatch", id="none-result"),
+        pytest.param([], len, None, "to satisfy len", id="zero-result"),
+        pytest.param(1, partial(is_at_least, 3), None, "to satisfy the given condition", id="partial-without-name"),
+        pytest.param(-1, IsPositive(), None, "to satisfy the given condition", id="callable-object-without-name"),
+    ],
+)
+def test_assertion_satisfies_fails_for_values_that_do_not_satisfy_the_condition(
+    actual: object, predicate: Callable[[Any], object], label: str | None, check: str
+) -> None:
+    """
+    The check fails if the predicate returns a falsy result, and names the condition by its label or name.
+
+    Args:
+        actual: The value to check.
+        predicate: A condition that the value does not satisfy.
+        label: The label for the condition, or `None`.
+        check: The check text that the failure must have.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ObjectAssert(actual).satisfies(predicate, label=label)
+
+    assert error_info.value.failure.check == check
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.found is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+def test_assertion_satisfies_passes_on_errors_of_the_predicate() -> None:
+    """An error raised by the predicate is passed on, as it is a mistake in the test and not a failed check."""
+
+    def broken_predicate(value: int) -> bool:
+        """
+        Fail for every value, as a predicate that raises an error.
+
+        Args:
+            value: The value to check, shown in the error message.
+
+        Raises:
+            RuntimeError: Always.
+        """
+        raise RuntimeError(f"predicate failed for {value}")
+
+    with pytest.raises(RuntimeError, match="predicate failed for 5"):
+        ObjectAssert(5).satisfies(broken_predicate)

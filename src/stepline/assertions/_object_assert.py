@@ -1,5 +1,6 @@
 """The base assertion class with the generic assertions that work for every value."""
 
+from collections.abc import Callable
 from typing import NoReturn, Self
 
 from stepline._core.failure import Failure, NotSet
@@ -225,6 +226,42 @@ class ObjectAssert[T]:
 
         if isinstance(self._actual, expected_type):
             self._fail(check="not to be an instance of", expected=expected_type, found=type(self._actual), negated=True)
+        return self
+
+    def satisfies(self, predicate: Callable[[T], object], *, label: str | None = None) -> Self:
+        r"""
+        Check that the value satisfies a condition of your own.
+
+        The value passes if `predicate` returns a truthy result for it. The result does not need to be a `bool`, so
+        functions such as `re.Pattern.fullmatch`, which return a match or `None`, work as well. If `predicate` raises
+        an error, the error is passed on and not turned into a failed check, because it is a mistake in the test.
+
+        The failure message names the condition by `label`, or else by the name of the function. Lambdas have no
+        useful name, so give them a label.
+
+        Examples:
+            ```python
+            assert_that(port).satisfies(is_valid_port)
+            assert_that(user.email).satisfies(lambda email: "@" in email, label="an email address")
+            assert_that(order_id).satisfies(re.compile(r"\d{8}").fullmatch)
+            ```
+
+        Args:
+            predicate: The condition, called with the value. Its result decides whether the check passes.
+            label: A name for the condition, shown in the failure message, e.g. "an email address".
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If `predicate` returns a falsy result.
+        """
+        __tracebackhide__ = True
+
+        if not predicate(self._actual):
+            name = getattr(predicate, "__name__", "<lambda>")
+            predicate_name_description = "the given condition" if name == "<lambda>" else name
+            self._fail(check=f"to satisfy {label or predicate_name_description}")
         return self
 
     def _fail(
