@@ -5,6 +5,7 @@ from fractions import Fraction
 
 import pytest
 
+from stepline import assert_that
 from stepline._core.failure import NotSet
 from stepline.assertions import NumberAssert, ObjectAssert
 from stepline.errors import AssertionFailedError
@@ -1847,3 +1848,17 @@ def test_assertion_is_finite_fails_for_infinite_values_and_nan(actual: Number) -
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [pytest.param(True, id="true"), pytest.param(False, id="false")],
+)
+def test_assert_that_gives_no_number_assertion_for_booleans(actual: bool) -> None:
+    """
+    `True` and `False` get a `BooleanAssert`, even though `bool` is a subclass of `int`.
+
+    Args:
+        actual: A boolean.
+    """
+    assert type(assert_that(actual)) is not NumberAssert
