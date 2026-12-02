@@ -21,8 +21,10 @@ class ObjectAssert[T]:
     - Identity: `is_same_as`, `is_not_same_as`
     - `None`: `is_none`, `is_not_none`
     - Type: `is_instance_of`, `is_not_instance_of`
+    - Custom condition: `satisfies`
 
-    Every check returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
+    All checks except `satisfies` come with their negation. For `satisfies`, negate the condition itself. Every check
+    returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
 
     Examples:
         ```python
