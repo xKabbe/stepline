@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.1.0](https://github.com/xKabbe/stepline/compare/v0.0.2...v0.1.0) (2026-12-02)
+
+
+### Features
+
+* **assertions:** add boolean assertions ([80baf69](https://github.com/xKabbe/stepline/commit/80baf69e9cbc5d6aecba34b8a224d9ca1631abbd))
+* **assertions:** add failure data class for failing test descriptions ([50885f2](https://github.com/xKabbe/stepline/commit/50885f2cdbbffc8218ee0f2a960aedb2914cd8fe))
+* **assertions:** add missing generic satisfies assertion method ([991cb05](https://github.com/xKabbe/stepline/commit/991cb05e86bc2682d853e163fc7785fce85615a0))
+* **assertions:** add number assertions ([da6a77f](https://github.com/xKabbe/stepline/commit/da6a77fa649fdd0264c501a305c011dfe7b4b60e))
+* **assertions:** assert that entry point and assertion skeleton ([483954a](https://github.com/xKabbe/stepline/commit/483954acf604bd1856faceec71f9445c80fc53c7))
+* **assertions:** readable failure messages ([1e0eb3a](https://github.com/xKabbe/stepline/commit/1e0eb3a8b8e868b923bff2327eb64e6c4fdb113c))
+
+
+### Documentation
+
+* **assertions:** add pending adr 0008 ([d9b9e79](https://github.com/xKabbe/stepline/commit/d9b9e799500a3fca6cf3239acc0ec29632d06524))
+* **docs:** assertions documentation foundation ([be310ac](https://github.com/xKabbe/stepline/commit/be310acf8d905a01b6ac9518b0ce0cba88a8ca03))
+
 ## [0.0.2](https://github.com/xKabbe/stepline/compare/v0.0.1...v0.0.2) (2026-11-21)
 
 
