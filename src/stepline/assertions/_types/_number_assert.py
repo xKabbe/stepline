@@ -63,6 +63,38 @@ def _is_close(
     return abs(Fraction(actual) - Fraction(expected)) <= Fraction(tolerance)
 
 
+def _decimal_places(value: int | float | Decimal | Fraction) -> int | None:
+    """
+    Count the decimal places of a number.
+
+    Args:
+        value: The number to count the decimal places of.
+
+    Returns:
+        The number of decimal places, or `None` if the value is NaN, infinite or a fraction whose decimal
+        representation never ends.
+    """
+    if isinstance(value, int):
+        return 0
+
+    if isinstance(value, float):
+        value = Decimal(repr(value))
+
+    if isinstance(value, Decimal):
+        exponent = value.as_tuple().exponent
+        return max(0, -exponent) if isinstance(exponent, int) else None
+
+    denominator = value.denominator
+    places = 0
+    for prime in (2, 5):
+        count = 0
+        while denominator % prime == 0:
+            denominator //= prime
+            count += 1
+        places = max(places, count)
+    return places if denominator == 1 else None
+
+
 class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
     """Assertions for numbers: `int`, `float`, `Decimal` and `Fraction`, but not `bool`."""
 
@@ -872,4 +904,79 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         number = Fraction(self._actual).numerator
         if number < 2 or any(number % divisor == 0 for divisor in range(2, math.isqrt(number) + 1)):
             self._fail(check=check)
+        return self
+
+    def has_decimal_places(self, places: int) -> Self:
+        """
+        Check that the value has exactly the given number of decimal places.
+
+        How the places are counted depends on the type:
+
+        - `int`: always zero places.
+        - `Decimal`: the places as written, including trailing zeros, so `Decimal("1.50")` has two places.
+        - `float`: the places of its shortest representation, so `1.5` has one place and `1e-05` has five.
+        - `Fraction`: the places of its decimal representation, so `Fraction(1, 4)` has two. A fraction whose decimal
+            representation never ends, such as `Fraction(1, 3)`, fails.
+
+        The check fails if the value is NaN or infinite.
+
+        Examples:
+            ```python
+            assert_that(invoice.total, description="invoice total").has_decimal_places(2)
+            ```
+
+        Args:
+            places: The number of decimal places that the value must have. Must not be negative.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value has another number of decimal places, or if it is NaN or infinite.
+            ValueError: If `places` is negative.
+        """
+        __tracebackhide__ = True
+
+        if places < 0:
+            raise ValueError("places must not be negative")
+
+        if (
+            _is_nan(value=self._actual)
+            or _is_infinite(value=self._actual)
+            or _decimal_places(value=self._actual) != places
+        ):
+            self._fail(check=f"to have {places!r} decimal places")
+        return self
+
+    def has_at_most_decimal_places(self, places: int) -> Self:
+        """
+        Check that the value has at most the given number of decimal places.
+
+        The places are counted as for `has_decimal_places`, so trailing zeros of a `Decimal` count:
+        `Decimal("1.50")` has two places and fails for one. A fraction whose decimal representation never ends,
+        such as `Fraction(1, 3)`, always fails. The check fails if the value is NaN or infinite.
+
+        Examples:
+            ```python
+            assert_that(product.price, description="price").has_at_most_decimal_places(2)
+            ```
+
+        Args:
+            places: The largest number of decimal places that passes. Must not be negative.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value has more decimal places, or if it is NaN or infinite.
+            ValueError: If `places` is negative.
+        """
+        __tracebackhide__ = True
+
+        if places < 0:
+            raise ValueError("places must not be negative")
+
+        count = _decimal_places(value=self._actual)
+        if _is_nan(value=self._actual) or _is_infinite(value=self._actual) or count is None or count > places:
+            self._fail(check=f"to have at most {places!r} decimal places")
         return self

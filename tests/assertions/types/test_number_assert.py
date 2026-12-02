@@ -1403,3 +1403,113 @@ def test_assertion_is_prime_fails_for_other_numbers(actual: Number) -> None:
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "places"),
+    [
+        pytest.param(3, 0, id="int"),
+        pytest.param(Decimal("1.50"), 2, id="decimal-with-trailing-zero"),
+        pytest.param(Decimal("10"), 0, id="whole-decimal"),
+        pytest.param(1.5, 1, id="float"),
+        pytest.param(0.25, 2, id="float-two-places"),
+        pytest.param(1e-05, 5, id="small-float"),
+        pytest.param(Fraction(1, 4), 2, id="terminating-fraction"),
+        pytest.param(Fraction(1, 8), 3, id="fraction-three-places"),
+    ],
+)
+def test_assertion_has_decimal_places_passes_for_values_with_the_number_of_places(actual: Number, places: int) -> None:
+    """
+    The check passes if the value has exactly the given number of places, counted according to its type.
+
+    Args:
+        actual: A number with the given number of decimal places.
+        places: The number of decimal places.
+    """
+    NumberAssert(actual).has_decimal_places(places)
+
+
+@pytest.mark.parametrize(
+    ("actual", "places"),
+    [
+        pytest.param(Decimal("1.50"), 1, id="decimal-with-trailing-zero"),
+        pytest.param(1.5, 2, id="float"),
+        pytest.param(3, 1, id="int"),
+        pytest.param(Fraction(1, 3), 2, id="repeating-fraction"),
+        pytest.param(float("inf"), 0, id="inf"),
+        pytest.param(float("nan"), 0, id="nan"),
+        pytest.param(Decimal("NaN"), 0, id="decimal-nan"),
+    ],
+)
+def test_assertion_has_decimal_places_fails_for_values_with_another_number_of_places(
+    actual: Number, places: int
+) -> None:
+    """
+    The check fails for another number of places, for repeating fractions, NaN and infinity.
+
+    Args:
+        actual: A number with another number of decimal places, NaN or infinite.
+        places: The number of decimal places.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).has_decimal_places(places)
+
+    assert error_info.value.failure.check == f"to have {places!r} decimal places"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    ("actual", "places"),
+    [
+        pytest.param(3, 0, id="int"),
+        pytest.param(3, 2, id="int-with-places"),
+        pytest.param(Decimal("19.99"), 2, id="decimal-price"),
+        pytest.param(Decimal("19.9"), 2, id="decimal-fewer-places"),
+        pytest.param(0.5, 2, id="float"),
+        pytest.param(Fraction(1, 4), 2, id="terminating-fraction"),
+    ],
+)
+def test_assertion_has_at_most_decimal_places_passes_for_values_with_few_enough_places(
+    actual: Number, places: int
+) -> None:
+    """
+    The check passes if the value has the given number of places or fewer.
+
+    Args:
+        actual: A number with at most the given number of decimal places.
+        places: The largest number of decimal places.
+    """
+    NumberAssert(actual).has_at_most_decimal_places(places)
+
+
+@pytest.mark.parametrize(
+    ("actual", "places"),
+    [
+        pytest.param(Decimal("19.999"), 2, id="decimal"),
+        pytest.param(Decimal("1.50"), 1, id="decimal-with-trailing-zero"),
+        pytest.param(0.125, 2, id="float"),
+        pytest.param(Fraction(1, 3), 10, id="repeating-fraction"),
+        pytest.param(float("inf"), 2, id="inf"),
+        pytest.param(float("nan"), 2, id="nan"),
+        pytest.param(Decimal("NaN"), 2, id="decimal-nan"),
+    ],
+)
+def test_assertion_has_at_most_decimal_places_fails_for_values_with_too_many_places(
+    actual: Number, places: int
+) -> None:
+    """
+    The check fails for too many places, including trailing zeros of a `Decimal`, repeating fractions, NaN and infinity.
+
+    Args:
+        actual: A number with too many decimal places, NaN or infinite.
+        places: The largest number of decimal places.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).has_at_most_decimal_places(places)
+
+    assert error_info.value.failure.check == f"to have at most {places!r} decimal places"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
