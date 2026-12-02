@@ -1513,3 +1513,94 @@ def test_assertion_has_at_most_decimal_places_fails_for_values_with_too_many_pla
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+        pytest.param(float("inf") - float("inf"), id="computed-nan"),
+    ],
+)
+def test_assertion_is_nan_passes_for_nan(actual: Number) -> None:
+    """
+    The check passes for every kind of NaN, also for a NaN that results from a calculation.
+
+    Args:
+        actual: A NaN value.
+    """
+    NumberAssert(actual).is_nan()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(1.5, id="float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal("Infinity"), id="decimal-inf"),
+        pytest.param(Decimal(1), id="decimal"),
+        pytest.param(Fraction(1, 2), id="fraction"),
+    ],
+)
+def test_assertion_is_nan_fails_for_numbers(actual: Number) -> None:
+    """
+    The check fails for real numbers, including infinite ones.
+
+    Args:
+        actual: A number that is not NaN.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_nan()
+
+    assert error_info.value.failure.check == "to be NaN"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(1.5, id="float"),
+        pytest.param(float("inf"), id="inf"),
+        pytest.param(Decimal("Infinity"), id="decimal-inf"),
+        pytest.param(Decimal(1), id="decimal"),
+        pytest.param(Fraction(1, 2), id="fraction"),
+    ],
+)
+def test_assertion_is_not_nan_passes_for_numbers(actual: Number) -> None:
+    """
+    The check passes for real numbers, including infinite ones.
+
+    Args:
+        actual: A number that is not NaN.
+    """
+    NumberAssert(actual).is_not_nan()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(Decimal("sNaN"), id="decimal-signaling-nan"),
+    ],
+)
+def test_assertion_is_not_nan_fails_for_nan(actual: Number) -> None:
+    """
+    The check fails for every kind of NaN.
+
+    Args:
+        actual: A NaN value.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        NumberAssert(actual).is_not_nan()
+
+    assert error_info.value.failure.check == "not to be NaN"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.negated

@@ -980,3 +980,51 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         if _is_nan(value=self._actual) or _is_infinite(value=self._actual) or count is None or count > places:
             self._fail(check=f"to have at most {places!r} decimal places")
         return self
+
+    def is_nan(self) -> Self:
+        """
+        Check that the value is NaN ("not a number").
+
+        NaN is not equal to anything, not even to itself, so `is_equal_to(float("nan"))` always fails. Use this check
+        instead. It recognizes the NaN of `float` and both kinds of `Decimal` NaN, `Decimal("NaN")` and
+        `Decimal("sNaN")`. `int` and `Fraction` are never NaN.
+
+        Examples:
+            ```python
+            assert_that(average_of([]), description="average of no values").is_nan()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not NaN.
+        """
+        __tracebackhide__ = True
+
+        if not _is_nan(value=self._actual):
+            self._fail(check="to be NaN")
+        return self
+
+    def is_not_nan(self) -> Self:
+        """
+        Check that the value is not NaN ("not a number").
+
+        Infinite values are not NaN and pass. To exclude them as well, use `is_finite`.
+
+        Examples:
+            ```python
+            assert_that(model.loss, description="training loss").is_not_nan()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is NaN.
+        """
+        __tracebackhide__ = True
+
+        if _is_nan(value=self._actual):
+            self._fail(check="not to be NaN", negated=True)
+        return self
