@@ -589,6 +589,12 @@ def test_assertion_is_between_fails_for_values_outside_the_range(actual: Number,
     assert not error_info.value.failure.negated
 
 
+def test_assertion_is_between_rejects_swapped_bounds() -> None:
+    """A lower bound greater than the upper bound is a mistake in the test, not a failed check."""
+    with pytest.raises(ValueError, match="lower bound"):
+        NumberAssert(5).is_between(10, 1)
+
+
 @pytest.mark.parametrize(
     ("actual", "lower", "upper"),
     [
@@ -644,6 +650,12 @@ def test_assertion_is_not_between_fails_for_values_inside_the_range_including_th
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert error_info.value.failure.negated
+
+
+def test_assertion_is_not_between_rejects_swapped_bounds() -> None:
+    """A lower bound greater than the upper bound is a mistake in the test, not a failed check."""
+    with pytest.raises(ValueError, match="lower bound"):
+        NumberAssert(5).is_not_between(10, 1)
 
 
 @pytest.mark.parametrize(
@@ -703,6 +715,12 @@ def test_assertion_is_strictly_between_fails_for_values_on_or_outside_the_bounds
     assert not error_info.value.failure.negated
 
 
+def test_assertion_is_strictly_between_rejects_swapped_bounds() -> None:
+    """A lower bound greater than the upper bound is a mistake in the test, not a failed check."""
+    with pytest.raises(ValueError, match="lower bound"):
+        NumberAssert(5).is_strictly_between(10, 1)
+
+
 @pytest.mark.parametrize(
     ("actual", "expected", "tolerance"),
     [
@@ -714,6 +732,7 @@ def test_assertion_is_strictly_between_fails_for_values_on_or_outside_the_bounds
         pytest.param(Fraction(1, 3), 0.333, 0.001, id="fraction-and-float"),
         pytest.param(Decimal("0.3"), 0.3, 1e-9, id="decimal-and-float"),
         pytest.param(float("inf"), float("inf"), 1, id="equal-infs"),
+        pytest.param(1, 100, float("inf"), id="infinite-tolerance"),
     ],
 )
 def test_assertion_is_close_to_passes_for_values_within_the_tolerance(
@@ -765,6 +784,25 @@ def test_assertion_is_close_to_fails_for_values_beyond_the_tolerance(
 
 
 @pytest.mark.parametrize(
+    "tolerance",
+    [
+        pytest.param(-1, id="negative"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+    ],
+)
+def test_assertion_is_close_to_rejects_an_invalid_tolerance(tolerance: Number) -> None:
+    """
+    A negative or NaN tolerance is a mistake in the test, not a failed check.
+
+    Args:
+        tolerance: A negative or NaN tolerance.
+    """
+    with pytest.raises(ValueError, match="tolerance"):
+        NumberAssert(1).is_close_to(1, tolerance=tolerance)
+
+
+@pytest.mark.parametrize(
     ("actual", "expected", "tolerance"),
     [
         pytest.param(0.1 + 0.2, 0.3, 0, id="float-rounding-with-zero-tolerance"),
@@ -800,6 +838,7 @@ def test_assertion_is_not_close_to_passes_for_values_beyond_the_tolerance(
         pytest.param(float("nan"), 0, 1, id="nan-actual"),
         pytest.param(Decimal("NaN"), 0, 1, id="decimal-nan-actual"),
         pytest.param(0, float("nan"), 1, id="nan-expected"),
+        pytest.param(1, 100, float("inf"), id="infinite-tolerance"),
     ],
 )
 def test_assertion_is_not_close_to_fails_for_values_within_the_tolerance_and_nan(
@@ -820,6 +859,25 @@ def test_assertion_is_not_close_to_fails_for_values_within_the_tolerance_and_nan
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is expected
     assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "tolerance",
+    [
+        pytest.param(-1, id="negative"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+    ],
+)
+def test_assertion_is_not_close_to_rejects_an_invalid_tolerance(tolerance: Number) -> None:
+    """
+    A negative or NaN tolerance is a mistake in the test, not a failed check.
+
+    Args:
+        tolerance: A negative or NaN tolerance.
+    """
+    with pytest.raises(ValueError, match="tolerance"):
+        NumberAssert(1).is_not_close_to(2, tolerance=tolerance)
 
 
 @pytest.mark.parametrize(
@@ -880,6 +938,26 @@ def test_assertion_is_within_percent_of_fails_for_values_beyond_the_percentage(
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is expected
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "percent",
+    [
+        pytest.param(-1, id="negative"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(float("inf"), id="inf"),
+    ],
+)
+def test_assertion_is_within_percent_of_rejects_an_invalid_percentage(percent: Number) -> None:
+    """
+    A negative, NaN or infinite percentage is a mistake in the test, not a failed check.
+
+    Args:
+        percent: A negative, NaN or infinite percentage.
+    """
+    with pytest.raises(ValueError, match="percent"):
+        NumberAssert(100).is_within_percent_of(100, percent=percent)
 
 
 @pytest.mark.parametrize(
@@ -1250,6 +1328,27 @@ def test_assertion_is_multiple_of_fails_for_values_that_are_not_multiples(actual
 
 
 @pytest.mark.parametrize(
+    "divisor",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(Decimal("0.00"), id="decimal-zero"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(float("inf"), id="inf"),
+    ],
+)
+def test_assertion_is_multiple_of_rejects_an_invalid_divisor(divisor: Number) -> None:
+    """
+    A divisor that is zero, NaN or infinite is a mistake in the test, not a failed check.
+
+    Args:
+        divisor: A divisor that is zero, NaN or infinite.
+    """
+    with pytest.raises(ValueError, match="divisor"):
+        NumberAssert(10).is_multiple_of(divisor)
+
+
+@pytest.mark.parametrize(
     ("actual", "divisor"),
     [
         pytest.param(14, 5, id="int"),
@@ -1296,6 +1395,27 @@ def test_assertion_is_not_multiple_of_fails_for_multiples_and_special_values(act
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "divisor",
+    [
+        pytest.param(0, id="zero"),
+        pytest.param(Decimal("0.00"), id="decimal-zero"),
+        pytest.param(float("nan"), id="nan"),
+        pytest.param(Decimal("NaN"), id="decimal-nan"),
+        pytest.param(float("inf"), id="inf"),
+    ],
+)
+def test_assertion_is_not_multiple_of_rejects_an_invalid_divisor(divisor: Number) -> None:
+    """
+    A divisor that is zero, NaN or infinite is a mistake in the test, not a failed check.
+
+    Args:
+        divisor: A divisor that is zero, NaN or infinite.
+    """
+    with pytest.raises(ValueError, match="divisor"):
+        NumberAssert(10).is_not_multiple_of(divisor)
 
 
 @pytest.mark.parametrize(
@@ -1349,6 +1469,21 @@ def test_assertion_is_power_of_fails_for_values_that_are_not_powers(actual: Numb
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+@pytest.mark.parametrize(
+    "base",
+    [pytest.param(1, id="one"), pytest.param(0, id="zero"), pytest.param(-2, id="negative")],
+)
+def test_assertion_is_power_of_rejects_a_base_below_two(base: int) -> None:
+    """
+    A base below 2 is a mistake in the test, not a failed check.
+
+    Args:
+        base: A base below 2.
+    """
+    with pytest.raises(ValueError, match="base"):
+        NumberAssert(8).is_power_of(base)
 
 
 @pytest.mark.parametrize(
@@ -1460,6 +1595,12 @@ def test_assertion_has_decimal_places_fails_for_values_with_another_number_of_pl
     assert not error_info.value.failure.negated
 
 
+def test_assertion_has_decimal_places_rejects_a_negative_number_of_places() -> None:
+    """A negative number of decimal places is a mistake in the test, not a failed check."""
+    with pytest.raises(ValueError, match="places"):
+        NumberAssert(Decimal("1.5")).has_decimal_places(-1)
+
+
 @pytest.mark.parametrize(
     ("actual", "places"),
     [
@@ -1513,6 +1654,12 @@ def test_assertion_has_at_most_decimal_places_fails_for_values_with_too_many_pla
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.expected is NotSet.NOT_SET
     assert not error_info.value.failure.negated
+
+
+def test_assertion_has_at_most_decimal_places_rejects_a_negative_number_of_places() -> None:
+    """A negative number of decimal places is a mistake in the test, not a failed check."""
+    with pytest.raises(ValueError, match="places"):
+        NumberAssert(Decimal("1.5")).has_at_most_decimal_places(-1)
 
 
 @pytest.mark.parametrize(
