@@ -8,9 +8,8 @@ import pytest
 from stepline import assert_that
 from stepline._core.failure import NotSet
 from stepline.assertions import NumberAssert, ObjectAssert
+from stepline.assertions._types._number_assert import Number
 from stepline.errors import AssertionFailedError
-
-type Number = int | float | Decimal | Fraction
 
 
 def test_assert_class_is_an_object_assert() -> None:

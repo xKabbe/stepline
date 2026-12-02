@@ -7,6 +7,9 @@ from typing import Self
 
 from stepline.assertions._object_assert import ObjectAssert
 
+type Number = int | float | Decimal | Fraction
+"""The number types that `NumberAssert` supports. `bool` is excluded by `assert_that`."""
+
 
 def _is_nan(value: object) -> bool:
     """
@@ -40,11 +43,7 @@ def _is_infinite(value: object) -> bool:
     return isinstance(value, float) and math.isinf(value)
 
 
-def _is_close(
-    actual: int | float | Decimal | Fraction,
-    expected: int | float | Decimal | Fraction,
-    tolerance: int | float | Decimal | Fraction,
-) -> bool:
+def _is_close(actual: Number, expected: Number, tolerance: Number) -> bool:
     """
     Tell whether two numbers are at most `tolerance` apart, calculated exactly.
 
@@ -63,7 +62,7 @@ def _is_close(
     return abs(Fraction(actual) - Fraction(expected)) <= Fraction(tolerance)
 
 
-def _decimal_places(value: int | float | Decimal | Fraction) -> int | None:
+def _decimal_places(value: Number) -> int | None:
     """
     Count the decimal places of a number.
 
@@ -95,7 +94,7 @@ def _decimal_places(value: int | float | Decimal | Fraction) -> int | None:
     return places if denominator == 1 else None
 
 
-class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
+class NumberAssert[N: Number](ObjectAssert[N]):
     """
     Assertions for numbers: `int`, `float`, `Decimal` and `Fraction`, but not `bool`.
 
@@ -262,7 +261,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="not to be zero", negated=True)
         return self
 
-    def is_greater_than(self, other: int | float | Decimal | Fraction) -> Self:
+    def is_greater_than(self, other: Number) -> Self:
         """
         Check that the value is greater than the given value.
 
@@ -290,7 +289,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to be greater than", expected=other)
         return self
 
-    def is_greater_than_or_equal_to(self, other: int | float | Decimal | Fraction) -> Self:
+    def is_greater_than_or_equal_to(self, other: Number) -> Self:
         """
         Check that the value is greater than or equal to the given value.
 
@@ -317,7 +316,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to be greater than or equal to", expected=other)
         return self
 
-    def is_less_than(self, other: int | float | Decimal | Fraction) -> Self:
+    def is_less_than(self, other: Number) -> Self:
         """
         Check that the value is less than the given value.
 
@@ -345,7 +344,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to be less than", expected=other)
         return self
 
-    def is_less_than_or_equal_to(self, other: int | float | Decimal | Fraction) -> Self:
+    def is_less_than_or_equal_to(self, other: Number) -> Self:
         """
         Check that the value is less than or equal to the given value.
 
@@ -372,7 +371,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to be less than or equal to", expected=other)
         return self
 
-    def is_between(self, lower: int | float | Decimal | Fraction, upper: int | float | Decimal | Fraction) -> Self:
+    def is_between(self, lower: Number, upper: Number) -> Self:
         """
         Check that the value lies within a range, with both bounds included.
 
@@ -411,7 +410,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check=check)
         return self
 
-    def is_not_between(self, lower: int | float | Decimal | Fraction, upper: int | float | Decimal | Fraction) -> Self:
+    def is_not_between(self, lower: Number, upper: Number) -> Self:
         """
         Check that the value lies outside a range, with both bounds belonging to the range.
 
@@ -449,9 +448,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check=check, negated=True)
         return self
 
-    def is_strictly_between(
-        self, lower: int | float | Decimal | Fraction, upper: int | float | Decimal | Fraction
-    ) -> Self:
+    def is_strictly_between(self, lower: Number, upper: Number) -> Self:
         """
         Check that the value lies within a range, with both bounds excluded.
 
@@ -488,9 +485,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check=check)
         return self
 
-    def is_close_to(
-        self, expected: int | float | Decimal | Fraction, *, tolerance: int | float | Decimal | Fraction
-    ) -> Self:
+    def is_close_to(self, expected: Number, *, tolerance: Number) -> Self:
         """
         Check that the value is close to the expected value, within an absolute tolerance.
 
@@ -507,7 +502,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
 
         Args:
             expected: The value that the checked value must be close to.
-            tolerance: The largest distance that passes. Must not be negative.
+            tolerance: The largest distance that passes. Must not be negative or NaN.
 
         Returns:
             This assertion, so that further checks can be chained.
@@ -515,25 +510,18 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         Raises:
             AssertionFailedError: If the distance is greater than the tolerance, or if the value or the expected value
                 is NaN.
-            ValueError: If `tolerance` is negative.
+            ValueError: If `tolerance` is negative or NaN.
         """
         __tracebackhide__ = True
-
-        check = f"to be within {tolerance!r} of"
-
-        if _is_nan(value=self._actual) or _is_nan(value=expected):
-            self._fail(check=check, expected=expected)
 
         if _is_nan(value=tolerance) or tolerance < 0:
             raise ValueError("tolerance must not be negative or NaN")
 
-        if not _is_close(self._actual, expected, tolerance):
-            self._fail(check=check, expected=expected)
+        if _is_nan(value=self._actual) or _is_nan(value=expected) or not _is_close(self._actual, expected, tolerance):
+            self._fail(check=f"to be within {tolerance!r} of", expected=expected)
         return self
 
-    def is_not_close_to(
-        self, expected: int | float | Decimal | Fraction, *, tolerance: int | float | Decimal | Fraction
-    ) -> Self:
+    def is_not_close_to(self, expected: Number, *, tolerance: Number) -> Self:
         """
         Check that the value is not close to the given value, so that its distance is greater than the tolerance.
 
@@ -559,21 +547,14 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         """
         __tracebackhide__ = True
 
-        check = f"not to be within {tolerance!r} of"
-
-        if _is_nan(value=self._actual) or _is_nan(value=expected):
-            self._fail(check=check, expected=expected, negated=True)
-
         if _is_nan(value=tolerance) or tolerance < 0:
             raise ValueError("tolerance must not be negative or NaN")
 
-        if _is_close(self._actual, expected, tolerance):
-            self._fail(check=check, expected=expected, negated=True)
+        if _is_nan(value=self._actual) or _is_nan(value=expected) or _is_close(self._actual, expected, tolerance):
+            self._fail(check=f"not to be within {tolerance!r} of", expected=expected, negated=True)
         return self
 
-    def is_within_percent_of(
-        self, expected: int | float | Decimal | Fraction, *, percent: int | float | Decimal | Fraction
-    ) -> Self:
+    def is_within_percent_of(self, expected: Number, *, percent: Number) -> Self:
         """
         Check that the value is close to the expected value, within a percentage of the expected value.
 
@@ -605,6 +586,9 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
 
         check = f"to be within {percent!r} percent of"
 
+        if _is_nan(value=percent) or _is_infinite(value=percent) or percent < 0:
+            raise ValueError("percent must be a finite number that is not negative")
+
         if (
             _is_nan(value=self._actual)
             or _is_nan(value=expected)
@@ -613,16 +597,13 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
         ):
             self._fail(check=check, expected=expected)
 
-        if _is_nan(value=percent) or _is_infinite(value=percent) or percent < 0:
-            raise ValueError("percent must not be negative or NaN")
-
         distance = abs(Fraction(self._actual) - Fraction(expected))
         allowed = abs(Fraction(expected)) * Fraction(percent) / 100
         if distance > allowed:
             self._fail(check=check, expected=expected)
         return self
 
-    def has_absolute_value(self, value: int | float | Decimal | Fraction) -> Self:
+    def has_absolute_value(self, value: Number) -> Self:
         """
         Check that the absolute value equals the given value.
 
@@ -650,7 +631,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to have an absolute value of", expected=value, found=abs(self._actual))
         return self
 
-    def has_absolute_value_greater_than(self, value: int | float | Decimal | Fraction) -> Self:
+    def has_absolute_value_greater_than(self, value: Number) -> Self:
         """
         Check that the absolute value is greater than the given value.
 
@@ -678,7 +659,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to have an absolute value greater than", expected=value, found=abs(self._actual))
         return self
 
-    def has_absolute_value_less_than(self, value: int | float | Decimal | Fraction) -> Self:
+    def has_absolute_value_less_than(self, value: Number) -> Self:
         """
         Check that the absolute value is less than the given value.
 
@@ -790,7 +771,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check="to be odd")
         return self
 
-    def is_multiple_of(self, divisor: int | float | Decimal | Fraction) -> Self:
+    def is_multiple_of(self, divisor: Number) -> Self:
         """
         Check that the value is a whole-number multiple of the divisor.
 
@@ -828,7 +809,7 @@ class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
             self._fail(check=f"to be a multiple of {divisor!r}")
         return self
 
-    def is_not_multiple_of(self, divisor: int | float | Decimal | Fraction) -> Self:
+    def is_not_multiple_of(self, divisor: Number) -> Self:
         """
         Check that the value is not a whole-number multiple of the divisor.
 
