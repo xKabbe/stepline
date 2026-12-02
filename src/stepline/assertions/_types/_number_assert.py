@@ -96,10 +96,41 @@ def _decimal_places(value: int | float | Decimal | Fraction) -> int | None:
 
 
 class NumberAssert[N: int | float | Decimal | Fraction](ObjectAssert[N]):
-    """Assertions for numbers: `int`, `float`, `Decimal` and `Fraction`, but not `bool`."""
+    """
+    Assertions for numbers: `int`, `float`, `Decimal` and `Fraction`, but not `bool`.
 
-    # TODO: Extend class-docstring with the list of checks and examples
-    # TODO: Add ValueError test cases (currently not tested)
+    `assert_that` returns this class for all four number types. `True` and `False` get a `BooleanAssert` instead,
+    even though `bool` is a subclass of `int` in Python.
+
+    The number checks, grouped by what they look at:
+
+    - Sign: `is_positive`, `is_not_positive`, `is_negative`, `is_not_negative`, `is_zero`, `is_not_zero`
+    - Comparisons: `is_greater_than`, `is_greater_than_or_equal_to`, `is_less_than`, `is_less_than_or_equal_to`
+    - Ranges: `is_between`, `is_not_between`, `is_strictly_between`
+    - Approximate equality: `is_close_to`, `is_not_close_to`, `is_within_percent_of`
+    - Absolute value: `has_absolute_value`, `has_absolute_value_greater_than`, `has_absolute_value_less_than`
+    - Whole numbers: `is_whole_number`, `is_even`, `is_odd`, `is_multiple_of`, `is_not_multiple_of`,
+      `is_power_of`, `is_prime`
+    - Decimal places: `has_decimal_places`, `has_at_most_decimal_places`
+    - Special values: `is_nan`, `is_not_nan`, `is_infinite`, `is_finite`
+
+    All generic checks of `ObjectAssert`, such as `is_equal_to` or `is_instance_of`, are available as well.
+
+    Numbers of different types can be mixed: comparisons work by value, and calculations such as distances or
+    multiples are done exactly, without the rounding errors of `float`. NaN fails every check except `is_nan` and
+    `is_not_nan`, including the negated ones, because NaN is neither equal to, nor greater or less than any number.
+    Invalid arguments, such as a negative tolerance or a lower bound above the upper bound, raise a `ValueError`,
+    as they are a mistake in the test and not a failed check.
+
+    Every check returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
+
+    Examples:
+        ```python
+        assert_that(order.total, description="order total").is_positive().has_at_most_decimal_places(2)
+        assert_that(response.status_code).is_between(200, 299)
+        assert_that(0.1 + 0.2).is_close_to(0.3, tolerance=1e-9)
+        ```
+    """
 
     def is_positive(self) -> Self:
         """
