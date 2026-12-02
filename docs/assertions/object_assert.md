@@ -8,14 +8,15 @@ The generic checks work for every value. `assert_that` returns an `ObjectAssert`
 without a type-specific assertion class, for example `None` or instances of your own classes,
 and every type-specific class inherits these checks.
 
-Each check has its negation:
+All checks except `satisfies` come with their negation:
 
-| Check                                  | Passes if                                     |
-|----------------------------------------|-----------------------------------------------|
-| `is_equal_to`, `is_not_equal_to`       | the value is (not) equal, with `==`           |
-| `is_same_as`, `is_not_same_as`         | the value is (not) the same object, with `is` |
-| `is_none`, `is_not_none`               | the value is (not) `None`                     |
-| `is_instance_of`, `is_not_instance_of` | the value is (not) an instance of a type      |
+| Check                                  | Passes if                                       |
+|----------------------------------------|-------------------------------------------------|
+| `is_equal_to`, `is_not_equal_to`       | the value is (not) equal, with `==`             |
+| `is_same_as`, `is_not_same_as`         | the value is (not) the same object, with `is`   |
+| `is_none`, `is_not_none`               | the value is (not) `None`                       |
+| `is_instance_of`, `is_not_instance_of` | the value is (not) an instance of a type        |
+| `satisfies`                            | a condition of your own returns a truthy result |
 
 ```python
 assert_that(user, description="current user").is_not_none().is_instance_of(User)
@@ -56,6 +57,20 @@ instance of `int`, and a `datetime` is an instance of `date`:
 ```python
 assert_that(True).is_instance_of(int)  # passes
 ```
+
+## Custom conditions
+
+`satisfies` checks a condition of your own. It passes if the condition returns a truthy result,
+so functions that return a match or `None` work as well. The failure message names the condition
+by its function name, so give a lambda a `label`:
+
+```python
+assert_that(port).satisfies(is_valid_port)
+assert_that(user.email).satisfies(lambda email: "@" in email, label="an email address")
+```
+
+If the condition itself raises an error, the error is passed on and not turned into a failed
+check.
 
 <div class="api-reference" markdown>
 
