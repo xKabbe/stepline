@@ -1,7 +1,7 @@
 <p align="center">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/stepline-logo-tagline-800.png">
-        <img src="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/stepline-logo-tagline-on-light-800.png" alt="stepline – Step by step. Line by line.">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/christmas/stepline-logo-tagline-800.png">
+        <img src="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/christmas/stepline-logo-tagline-on-light-800.png" alt="stepline – Step by step. Line by line.">
     </picture>
 </p>
 
