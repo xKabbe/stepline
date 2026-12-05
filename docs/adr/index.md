@@ -26,6 +26,7 @@ that made it necessary, what was decided, and what follows from it.
 | [0006](0006-automated-releases.md) | Automated Releases | Accepted |
 | [0007](0007-zensical-for-documentation.md) | Zensical for Documentation | Accepted |
 | [0008](0008-assertion-api-design.md) | Assertion API Design | Accepted |
+| [0009](0009-ty-as-type-checker.md) | ty as Type Checker | Accepted |
 
 ## Lifecycle
 
