@@ -41,35 +41,3 @@ class ExceptionAssert(ObjectAssert[BaseException]):
         if str(self._actual) != expected:
             self._fail(check="to have the message", expected=expected, found=str(self._actual))
         return self
-
-    def has_message_containing(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def has_message_matching(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def has_cause(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def has_no_cause(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def has_cause_instance_of(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def has_note(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def has_note_containing(self) -> Self:
-        __tracebackhide__ = True
-        return self
-
-    def contains_exception_instance_of(self) -> Self:
-        __tracebackhide__ = True
-        return self
