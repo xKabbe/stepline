@@ -54,7 +54,12 @@ def format_failure(failure: Failure) -> str:
         The message, with the tree only if the check has an expected value.
     """
     prefix = f"{failure.description}: " if failure.description else ""
-    headline = f"{prefix}expected {_HEADLINE_REPR.repr(failure.actual)} {failure.check}"
+    actual_value = (
+        type(failure.actual).__qualname__
+        if isinstance(failure.actual, BaseException)
+        else _HEADLINE_REPR.repr(failure.actual)
+    )
+    headline = f"{prefix}expected {actual_value} {failure.check}"
 
     if failure.expected is NotSet.NOT_SET:
         return headline
