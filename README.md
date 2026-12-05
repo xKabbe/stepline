@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/ci.yml?branch=main&label=GitHub Actions&logo=githubactions"></a>
+    <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/ci.yml?branch=main&label=GitHub%20Actions&logo=githubactions"></a>
     <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="Coverage 100 %" src="https://img.shields.io/badge/Pytest Coverage-100%25-brightgreen?logo=pytest"></a>
     <a href="https://xkabbe.github.io/stepline/"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/docs.yml?branch=main&label=Docs&logo=readme"></a>
     <a href="https://github.com/j178/prek"><img alt="pre" src="https://raw.githubusercontent.com/j178/prek/main/docs/assets/badge.svg"></a>
