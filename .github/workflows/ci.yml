@@ -39,10 +39,10 @@ jobs:
       - name: Check import rules 🏛️
         run: uv run poe imports
 
-      - name: Run pre-commit hooks 🪝
-        run: uv run pre-commit run --all-files --show-diff-on-failure
+      - name: Run prek hooks 🪝
+        run: uv run prek run --all-files --show-diff-on-failure
         env:
-          SKIP: no-commit-to-branch,pyright
+          PREK_SKIP: no-commit-to-branch,ty
 
   typecheck:
     name: Type check

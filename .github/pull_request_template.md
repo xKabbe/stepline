@@ -31,7 +31,7 @@ Closes #
   test      tests only                         → no release      e.g. test(assertions): add hypothesis tests
   build     packaging, dependencies            → no release      e.g. build: add typer dependency
   ci        GitHub Actions workflows           → no release      e.g. ci(tooling): run tests on macos
-  chore     maintenance, tooling config        → no release      e.g. chore(tooling): configure pre-commit
+  chore     maintenance, tooling config        → no release      e.g. chore(tooling): configure prek
   revert    reverts an earlier change          → depends         e.g. revert: feat(cli): add spec export command
 -->
 

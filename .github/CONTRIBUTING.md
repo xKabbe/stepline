@@ -22,13 +22,13 @@ stepline uses [uv](https://docs.astral.sh/uv/) for everything.
 ```bash
 git clone git@github.com:xKabbe/stepline.git
 cd stepline
-uv sync                         # creates .venv with all dev dependencies
-uv run pre-commit install       # runs formatting and lint checks before each commit
+uv sync                   # creates .venv with all dev dependencies
+uv run prek install       # runs formatting and lint checks before each commit
 ```
 
-### Pre-commit hooks
+### Prek hooks
 
-After `uv run pre-commit install`, a set of checks runs automatically on every commit:
+After `uv run prek install`, a set of checks runs automatically on every commit:
 formatting and linting with ruff, spell checking, lock file and workflow validation,
 and basic file hygiene. The first run takes a moment while the hooks are installed.
 
@@ -47,7 +47,7 @@ Its tasks are defined in `poe_tasks.toml`.
 ```bash
 uv run poe check          # run all checks, like CI does
 uv run poe fix            # auto-fix lint findings and format all code
-uv run poe hooks          # run all pre-commit hooks on all files
+uv run poe hooks          # run all prek hooks on all files
 
 uv run poe format-check   # check formatting
 uv run poe lint           # lint
@@ -63,15 +63,15 @@ uv run poe                # list all available tasks
 ### Without `poe` (the underlying commands)
 
 ```bash
-uv run ruff format --check          # check formatting
-uv run ruff check                   # lint
-uv run lint-imports                 # check import rules
-uv run pyright                      # strict type checking
-uv run pytest                       # run the test suite
-uv run pytest --cov                 # run the test suite with a coverage report
-uv run ruff check --fix             # auto-fix lint findings
-uv run ruff format                  # format all code
-uv run pre-commit run --all-files   # run all pre-commit hooks on all files
+uv run ruff format --check    # check formatting
+uv run ruff check             # lint
+uv run lint-imports           # check import rules
+uv run ty check               # strict type checking
+uv run pytest                 # run the test suite
+uv run pytest --cov           # run the test suite with a coverage report
+uv run ruff check --fix       # auto-fix lint findings
+uv run ruff format            # format all code
+uv run prek run --all-files   # run all prek hooks on all files
 ```
 
 All of these also run in CI on Linux, Windows and macOS.
@@ -96,7 +96,7 @@ A new decision gets a new ADR, based on the [template](../docs/adr/template.md).
 
 - Tests for new behavior or a fixed bug, all passing locally
 - Complete Google-style docstrings with an example for every public function or method
-- Type hints that pass `pyright` in strict mode
+- Type hints that pass `ty`
 - Documentation updates for anything users will notice
 
 ## Releases

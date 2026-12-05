@@ -15,8 +15,8 @@ help = "Check that all code is formatted"
 cmd = "ruff format --check"
 
 [tasks.typecheck]
-help = "Run strict type checks"
-cmd = "pyright"
+help = "Run type checks with ty"
+cmd = "ty check"
 
 [tasks.test]
 help = "Run the test suite"
@@ -37,8 +37,8 @@ sequence = [
 ]
 
 [tasks.hooks]
-help = "Run all pre-commit hooks on all files"
-cmd = "pre-commit run --all-files"
+help = "Run all prek hooks on all files"
+cmd = "prek run --all-files"
 
 [tasks.fix]
 help = "Auto-fix lint findings and format all code"

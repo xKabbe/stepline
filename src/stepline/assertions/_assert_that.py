@@ -24,7 +24,7 @@ from stepline.assertions._types._string_assert import StringAssert
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: bool, *, description: str | None = None) -> BooleanAssert: ...  # pyright: ignore[reportOverlappingOverload]
+def assert_that(actual: bool, *, description: str | None = None) -> BooleanAssert: ...
 
 
 # noinspection PyOverloads
@@ -38,7 +38,7 @@ def assert_that[N: int | float | Decimal | Fraction](
 # noinspection PyOverloads
 # noinspection PyMissingOrEmptyDocstring
 @overload
-def assert_that(actual: str, *, description: str | None = None) -> StringAssert: ...  # pyright: ignore[reportOverlappingOverload]
+def assert_that(actual: str, *, description: str | None = None) -> StringAssert: ...
 
 
 # noinspection PyOverloads
@@ -141,4 +141,4 @@ _assertion_for.register(Collection, CollectionAssert)
 _assertion_for.register(Path, PathAssert)
 _assertion_for.register(date, DateAssert)
 _assertion_for.register(BaseException, ExceptionAssert)
-_assertion_for.register(Callable, CallableAssert)  # pyright: ignore[reportArgumentType, reportCallIssue]
+_assertion_for.register(Callable, CallableAssert)

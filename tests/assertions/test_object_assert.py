@@ -375,7 +375,7 @@ def test_assertion_failure_has_no_description_by_default() -> None:
     ("actual", "predicate"),
     [
         pytest.param(4, is_even, id="named-function"),
-        pytest.param(4, lambda n: n > 3, id="lambda"),  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
+        pytest.param(4, lambda n: n > 3, id="lambda"),
         pytest.param("123", DIGITS.fullmatch, id="match-object"),
         pytest.param([1], len, id="truthy-number"),
         pytest.param(5, partial(is_at_least, 3), id="partial"),
@@ -399,28 +399,10 @@ def test_assertion_satisfies_passes_for_values_that_satisfy_the_condition(
     ("actual", "predicate", "label", "check"),
     [
         pytest.param(5, is_even, None, "to satisfy is_even", id="named-function"),
-        pytest.param(
-            5,
-            lambda n: n % 2 == 0,  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
-            None,
-            "to satisfy the given condition",
-            id="lambda-without-label",
-        ),
-        pytest.param(
-            5,
-            lambda n: n % 2 == 0,  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
-            "an even number",
-            "to satisfy an even number",
-            id="lambda-with-label",
-        ),
+        pytest.param(5, lambda n: n % 2 == 0, None, "to satisfy the given condition", id="lambda-without-label"),
+        pytest.param(5, lambda n: n % 2 == 0, "an even number", "to satisfy an even number", id="lambda-with-label"),
         pytest.param(5, is_even, "an even number", "to satisfy an even number", id="label-over-name"),
-        pytest.param(
-            5,
-            lambda n: n % 2 == 0,  # pyright: ignore[reportUnknownLambdaType, reportUnknownArgumentType]
-            "",
-            "to satisfy the given condition",
-            id="empty-label",
-        ),
+        pytest.param(5, lambda n: n % 2 == 0, "", "to satisfy the given condition", id="empty-label"),
         pytest.param("abc", DIGITS.fullmatch, None, "to satisfy fullmatch", id="none-result"),
         pytest.param([], len, None, "to satisfy len", id="zero-result"),
         pytest.param(1, partial(is_at_least, 3), None, "to satisfy the given condition", id="partial-without-name"),

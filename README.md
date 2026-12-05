@@ -1,7 +1,7 @@
 <p align="center">
     <picture>
-        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/stepline-logo-tagline-800.png">
-        <img src="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/stepline-logo-tagline-on-light-800.png" alt="stepline – Step by step. Line by line.">
+        <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/christmas/stepline-logo-tagline-800.png">
+        <img src="https://raw.githubusercontent.com/xKabbe/stepline/main/docs/assets/brand/christmas/stepline-logo-tagline-on-light-800.png" alt="stepline – Step by step. Line by line.">
     </picture>
 </p>
 
@@ -13,12 +13,13 @@
 </p>
 
 <p align="center">
-    <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/ci.yml?branch=main&label=CI&logo=githubactions"></a>
-    <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="Coverage 100 %" src="https://img.shields.io/badge/coverage-100%25-brightgreen"></a>
-    <a href="https://xkabbe.github.io/stepline/"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/docs.yml?branch=main&label=docs&logo=readthedocs"></a>
-    <a href="https://github.com/microsoft/pyright"><img alt="Checked with pyright (strict)" src="https://img.shields.io/badge/types-pyright%20strict-blue"></a>
-    <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json"></a>
-    <a href="https://github.com/astral-sh/uv"><img alt="uv" src="https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json"></a>
+    <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="CI status" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/ci.yml?branch=main&label=GitHub Actions&logo=githubactions"></a>
+    <a href="https://github.com/xKabbe/stepline/actions/workflows/ci.yml"><img alt="Coverage 100 %" src="https://img.shields.io/badge/Pytest Coverage-100%25-brightgreen?logo=pytest"></a>
+    <a href="https://xkabbe.github.io/stepline/"><img alt="Documentation build" src="https://img.shields.io/github/actions/workflow/status/xKabbe/stepline/docs.yml?branch=main&label=Docs&logo=readme"></a>
+    <a href="https://github.com/j178/prek"><img alt="pre" src="https://raw.githubusercontent.com/j178/prek/main/docs/assets/badge.svg"></a>
+    <a href="https://github.com/astral-sh/uv"><img alt="uv" src="https://img.shields.io/badge/uv-261230.svg?logo=uv&logoColor=#de5fe9"></a>
+    <a href="https://github.com/astral-sh/ruff"><img alt="Ruff" src="https://custom-icon-badges.demolab.com/badge/Ruff-261230.svg?logo=ruff-logo"></a>
+    <a href="https://github.com/astral-sh/ty"><img alt="ty" src="https://custom-icon-badges.demolab.com/badge/ty-261230.svg?logo=ty-astral-logo"></a>
     <a href="https://zensical.org/"><img alt="Built with Zensical" src="https://img.shields.io/badge/built%20with-Zensical-0f172a?logo=zensical"></a>
     <a href="https://www.conventionalcommits.org"><img alt="Conventional Commits" src="https://img.shields.io/badge/commits-conventional-fe5196?logo=conventionalcommits"></a>
 </p>

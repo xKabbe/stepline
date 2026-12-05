@@ -1,0 +1,89 @@
+# Explicit execution order for hooks that modify files.
+[priorities]
+whitespace = 10
+line_endings = 20
+eof = 30
+lint = 40
+format = 50
+typecheck = 60
+
+[[repos]]
+repo = "builtin"
+hooks = [
+    { id = "trailing-whitespace", priority = "whitespace" },
+    { id = "end-of-file-fixer", priority = "eof" },
+    { id = "mixed-line-ending", args = ["--fix=lf"], priority = "line_endings" },
+    { id = "check-json" },
+    { id = "check-yaml", args = ["--disallow-unknown-tags"] },
+    { id = "check-toml" },
+    { id = "check-merge-conflict" },
+    { id = "check-added-large-files" },
+    { id = "no-commit-to-branch", args = ["--branch", "main"] },
+    { id = "detect-private-key" },
+]
+
+[[repos]]
+repo = "https://github.com/pre-commit/pre-commit-hooks"
+rev = "v6.0.0"
+hooks = [
+    { id = "debug-statements" },
+]
+
+[[repos]]
+repo = "https://github.com/astral-sh/uv-pre-commit"
+rev = "0.13.8"
+hooks = [
+    { id = "uv-lock" },
+]
+
+[[repos]]
+repo = "https://github.com/abravalheri/validate-pyproject"
+rev = "v0.27"
+hooks = [
+    { id = "validate-pyproject" },
+]
+
+[[repos]]
+repo = "https://github.com/python-jsonschema/check-jsonschema"
+rev = "0.39.0"
+hooks = [
+    { id = "check-github-workflows" },
+    { id = "check-dependabot" },
+]
+
+[[repos]]
+repo = "https://github.com/crate-ci/typos"
+rev = "v1.52.2"
+hooks = [
+    { id = "typos" },
+]
+
+[[repos]]
+repo = "local"
+hooks = [
+    {
+        id = "ruff-check",
+        name = "ruff check",
+        entry = "uv run ruff check --fix",
+        language = "system",
+        types_or = ["python", "pyi"],
+        priority = "lint",
+    },
+    {
+        id = "ruff-format",
+        name = "ruff format",
+        entry = "uv run ruff format",
+        language = "system",
+        types_or = ["python", "pyi"],
+        priority = "format",
+    },
+    {
+        id = "ty",
+        name = "ty",
+        entry = "uv run ty check",
+        language = "system",
+        types_or = ["python", "pyi"],
+        pass_filenames = false,
+        priority = "typecheck",
+    },
+]
