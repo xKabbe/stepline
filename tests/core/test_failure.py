@@ -54,7 +54,7 @@ def test_failure_cannot_be_changed_after_creation() -> None:
 
     with pytest.raises(FrozenInstanceError):
         # noinspection PyDataclass
-        failure.actual = 3000  # pyright: ignore[reportAttributeAccessIssue]
+        failure.actual = 3000  # ty: ignore[invalid-assignment]
 
     assert failure.actual == actual
 
@@ -67,4 +67,4 @@ def test_failure_accepts_only_keyword_arguments() -> None:
 
     with pytest.raises(TypeError, match="positional argument"):
         # noinspection PyArgumentList
-        Failure(check, actual, expected, description)  # pyright: ignore[reportCallIssue]
+        Failure(check, actual, expected, description)  # ty: ignore[missing-argument, too-many-positional-arguments]

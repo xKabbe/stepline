@@ -66,7 +66,7 @@ uv run poe                # list all available tasks
 uv run ruff format --check    # check formatting
 uv run ruff check             # lint
 uv run lint-imports           # check import rules
-uv run pyright                # strict type checking
+uv run ty check               # strict type checking
 uv run pytest                 # run the test suite
 uv run pytest --cov           # run the test suite with a coverage report
 uv run ruff check --fix       # auto-fix lint findings
@@ -96,7 +96,7 @@ A new decision gets a new ADR, based on the [template](../docs/adr/template.md).
 
 - Tests for new behavior or a fixed bug, all passing locally
 - Complete Google-style docstrings with an example for every public function or method
-- Type hints that pass `pyright` in strict mode
+- Type hints that pass `ty`
 - Documentation updates for anything users will notice
 
 ## Releases

@@ -78,9 +78,9 @@ hooks = [
         priority = "format",
     },
     {
-        id = "pyright",
-        name = "pyright",
-        entry = "uv run pyright",
+        id = "ty",
+        name = "ty",
+        entry = "uv run ty check",
         language = "system",
         types_or = ["python", "pyi"],
         pass_filenames = false,

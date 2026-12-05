@@ -15,8 +15,8 @@ help = "Check that all code is formatted"
 cmd = "ruff format --check"
 
 [tasks.typecheck]
-help = "Run strict type checks"
-cmd = "pyright"
+help = "Run type checks with ty"
+cmd = "ty check"
 
 [tasks.test]
 help = "Run the test suite"

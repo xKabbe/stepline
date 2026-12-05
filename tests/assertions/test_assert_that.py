@@ -84,8 +84,8 @@ def test_returns_the_assertion_of_the_base_type_for_subclasses(
 def test_has_the_matching_static_type() -> None:
     """The type checker sees the same assertion class that `assert_that` returns at runtime."""
     assert_type(assert_that(True), BooleanAssert)
-    assert_type(assert_that(4), NumberAssert[int])
-    assert_type(assert_that(4.5), NumberAssert[float])
+    assert_type(assert_that(4), NumberAssert[int])  # ty: ignore[type-assertion-failure]
+    assert_type(assert_that(4.5), NumberAssert[float])  # ty: ignore[type-assertion-failure]
     assert_type(assert_that("lorem ipsum"), StringAssert)
     assert_type(assert_that(b"lorem ipsum"), BytesAssert)
     assert_type(assert_that({str(1): 1}), MappingAssert[str, int])
@@ -102,10 +102,10 @@ def test_passes_the_description_to_the_assertion() -> None:
     description = "status code"
     assertion = assert_that(4, description=description)
 
-    assert assertion._description == description  # pyright: ignore[reportPrivateUsage]
+    assert assertion._description == description
 
 
 def test_accepts_the_description_only_as_keyword_argument() -> None:
     """The description must be given by name, so that it cannot be mistaken for another value."""
     with pytest.raises(TypeError, match="positional argument"):
-        assert_that(4, "count")  # pyright: ignore[reportCallIssue]
+        assert_that(4, description="count")

@@ -42,7 +42,7 @@ def test_assertion_is_true_fails_for_truthy_values_that_are_not_booleans(actual:
         actual: A truthy value that is not a boolean.
     """
     with pytest.raises(AssertionFailedError) as error_info:
-        BooleanAssert(actual).is_true()  # pyright: ignore[reportArgumentType]
+        BooleanAssert(actual).is_true()  # ty: ignore[invalid-argument-type]
 
     assert error_info.value.failure.check == "to be"
     assert error_info.value.failure.expected is True
@@ -72,7 +72,7 @@ def test_assertion_is_false_fails_for_falsy_values_that_are_not_booleans(actual:
         actual: A falsy value that is not a boolean.
     """
     with pytest.raises(AssertionFailedError) as error_info:
-        BooleanAssert(actual).is_false()  # pyright: ignore[reportArgumentType]
+        BooleanAssert(actual).is_false()  # ty: ignore[invalid-argument-type]
 
     assert error_info.value.failure.check == "to be"
     assert error_info.value.failure.expected is False
