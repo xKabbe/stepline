@@ -35,10 +35,10 @@ class ExceptionAssert(ObjectAssert[BaseException]):
 
     The checks cover four parts of an exception:
 
-    - **Message:** `has_message`, `has_message_containing` and `has_message_matching` check `str(exception)`, the
-      text that the traceback shows after the exception type.
+    - **Message:** `has_message`, `has_message_containing` and `has_message_matching` check `str(exception)`, the text
+        that the traceback shows after the exception type.
     - **Cause:** `has_cause`, `has_no_cause` and `has_cause_instance_of` check the exception set with
-      `raise ... from error`. The context that Python sets on its own does not count.
+        `raise ... from error`. The context that Python sets on its own does not count.
     - **Notes:** `has_note` and `has_note_containing` check the texts added with `add_note`.
     - **Groups:** `contains_exception_instance_of` searches an exception group, including nested groups.
 
