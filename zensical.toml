@@ -18,6 +18,7 @@ nav = [
         "assertions/object_assert.md",
         "assertions/boolean_assert.md",
         "assertions/number_assert.md",
+        "assertions/sized_assert.md",
         "assertions/string_assert.md",
         "assertions/bytes_assert.md",
         "assertions/mapping_assert.md",
