@@ -4,6 +4,7 @@ import re
 
 import pytest
 
+from stepline._core.failure import NotSet
 from stepline.assertions import ExceptionAssert, ObjectAssert
 from stepline.errors import AssertionFailedError
 
@@ -26,6 +27,41 @@ class ParseError(Exception):
     def __str__(self) -> str:
         """Build the message from the line."""
         return f"parse error in line {self.line}"
+
+
+def raised_from(cause: BaseException | None) -> ValueError:
+    """
+    Return a new error, raised with `raise ... from cause`.
+
+    Args:
+        cause: The exception to chain as the cause, or `None` for `raise ... from None`.
+
+    Returns:
+        The raised error, with `cause` as its cause.
+    """
+    try:
+        raise ValueError("invalid input") from cause
+    except ValueError as error:
+        return error
+
+
+def raised_while_handling(handled: BaseException) -> ValueError:
+    """
+    Return a new error, raised without `from` while another exception was handled.
+
+    Args:
+        handled: The exception that was handled when the error was raised.
+
+    Returns:
+        The raised error, with `handled` as its context but without a cause.
+    """
+    try:
+        try:
+            raise handled
+        except type(handled):
+            raise ValueError("invalid input")  # noqa: B904
+    except ValueError as error:
+        return error
 
 
 def test_assert_class_is_an_object_assert() -> None:
@@ -207,3 +243,163 @@ def test_assertion_has_message_matching_rejects_an_invalid_pattern(pattern: str)
     """
     with pytest.raises(ValueError, match="invalid pattern:"):
         ExceptionAssert(ValueError(INVALID_LITERAL)).has_message_matching(pattern)
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(raised_from(KeyError("id")), id="exception"),
+        pytest.param(raised_from(SystemExit(1)), id="base-exception"),
+        pytest.param(raised_from(ValueError("invalid literal")), id="same-type-as-the-error"),
+    ],
+)
+def test_assertion_has_cause_passes(actual: BaseException) -> None:
+    """
+    The check passes if the exception was raised with `from` and another exception.
+
+    Args:
+        actual: An exception with a cause.
+    """
+    ExceptionAssert(actual).has_cause()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(ValueError("invalid input"), id="never-raised"),
+        pytest.param(raised_from(None), id="from-none"),
+        pytest.param(raised_while_handling(KeyError("id")), id="context-only"),
+    ],
+)
+def test_assertion_has_cause_fails(actual: BaseException) -> None:
+    """
+    The check fails if the exception has no cause, also if it has only a context.
+
+    Args:
+        actual: An exception without a cause.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_cause()
+
+    assert error_info.value.failure.check == "to have a cause"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.found is NotSet.NOT_SET
+    assert error_info.value.failure.negated is False
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(ValueError("invalid input"), id="never-raised"),
+        pytest.param(raised_from(None), id="from-none"),
+        pytest.param(raised_while_handling(KeyError("id")), id="context-only"),
+    ],
+)
+def test_assertion_has_no_cause_passes(actual: BaseException) -> None:
+    """
+    The check passes if the exception has no cause, also if it has a context.
+
+    Args:
+        actual: An exception without a cause.
+    """
+    ExceptionAssert(actual).has_no_cause()
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(raised_from(KeyError("id")), id="exception"),
+        pytest.param(raised_from(SystemExit(1)), id="base-exception"),
+    ],
+)
+def test_assertion_has_no_cause_fails(actual: BaseException) -> None:
+    """
+    The check fails if the exception was raised with `from` and another exception.
+
+    Args:
+        actual: An exception with a cause.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_no_cause()
+
+    assert error_info.value.failure.check == "not to have a cause"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.found is NotSet.NOT_SET
+    assert error_info.value.failure.negated is True
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected_type"),
+    [
+        pytest.param(raised_from(KeyError("id")), KeyError, id="same-type"),
+        pytest.param(raised_from(KeyError("id")), LookupError, id="subclass-of-the-type"),
+        pytest.param(raised_from(KeyError("id")), Exception, id="exception-base-class"),
+        pytest.param(raised_from(SystemExit(1)), SystemExit, id="system-exit"),
+        pytest.param(raised_from(SystemExit(1)), BaseException, id="base-exception"),
+    ],
+)
+def test_assertion_has_cause_instance_of_passes(actual: BaseException, expected_type: type[BaseException]) -> None:
+    """
+    The check passes if the cause is an instance of the given type or of a subclass of it.
+
+    Args:
+        actual: An exception with a cause.
+        expected_type: The type of the cause, or a base class of it.
+    """
+    ExceptionAssert(actual).has_cause_instance_of(expected_type)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected_type", "cause_type"),
+    [
+        pytest.param(raised_from(KeyError("id")), TypeError, KeyError, id="unrelated-type"),
+        pytest.param(raised_from(LookupError("id")), KeyError, LookupError, id="base-class-of-the-type"),
+        pytest.param(raised_from(SystemExit(1)), Exception, SystemExit, id="outside-exception"),
+    ],
+)
+def test_assertion_has_cause_instance_of_fails_for_another_type(
+    actual: BaseException, expected_type: type[BaseException], cause_type: type[BaseException]
+) -> None:
+    """
+    The check fails if the cause is of another type, and names the type of the cause.
+
+    Args:
+        actual: An exception with a cause.
+        expected_type: The type that the cause should be.
+        cause_type: The type that the cause is.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_cause_instance_of(expected_type)
+
+    assert error_info.value.failure.check == "to have a cause that is an instance of"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected == expected_type
+    assert error_info.value.failure.found is cause_type
+    assert error_info.value.failure.negated is False
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param(ValueError("invalid input"), id="never-raised"),
+        pytest.param(raised_from(None), id="from-none"),
+        pytest.param(raised_while_handling(KeyError("id")), id="context-only"),
+    ],
+)
+def test_assertion_has_cause_instance_of_fails_without_a_cause(actual: BaseException) -> None:
+    """
+    The check fails if the exception has no cause, even if its context is of the given type.
+
+    Args:
+        actual: An exception without a cause.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_cause_instance_of(KeyError)
+
+    assert error_info.value.failure.check == "to have a cause that is an instance of"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is KeyError
+    assert error_info.value.failure.found is None
+    assert error_info.value.failure.negated is False
