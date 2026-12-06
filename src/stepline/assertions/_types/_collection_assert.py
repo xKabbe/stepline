@@ -1,8 +1,9 @@
 """Assertions for collections."""
 
 import contextlib
-from collections.abc import Collection, Iterable, Set
-from typing import Self
+from collections.abc import Callable, Collection, Iterable, Set
+from itertools import pairwise
+from typing import Any, Self
 
 from stepline.assertions._sized_assert import SizedAssert
 
@@ -262,4 +263,74 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
 
         if list(self._actual) != list(expected):
             self._fail(check="to contain exactly", expected=list(expected))
+        return self
+
+    def is_sorted(self, *, key: Callable[[E], Any] | None = None) -> Self:
+        """
+        Check that the elements are in ascending order, each one less than or equal to the next.
+
+        Equal neighbors are allowed, and empty collections and collections with one element are sorted. With `key`,
+        the elements are compared by its result, as with `sorted(key=...)`. If two elements cannot be compared, the
+        `TypeError` is passed on, because it is a mistake in the test.
+
+        Examples:
+            ```python
+            assert_that(invoice.dates).is_sorted()
+            assert_that(users).is_sorted(key=lambda user: user.name)
+            ```
+
+        Args:
+            key: A function that returns the value to compare for each element.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element is greater than the one after it.
+            ValueError: If the collection is a set.
+        """
+        __tracebackhide__ = True
+
+        if isinstance(self._actual, Set):
+            raise ValueError("collection must not be a set, because a set has no order")
+
+        values: list[Any] = list(self._actual) if key is None else [key(element) for element in self._actual]
+
+        for previous, current in pairwise(values):
+            if previous > current:
+                self._fail(check="to be sorted")
+        return self
+
+    def is_sorted_descending(self, *, key: Callable[[E], Any] | None = None) -> Self:
+        """
+        Check that the elements are in descending order, each one greater than or equal to the next.
+
+        The rules are the same as for `is_sorted`, in the other direction.
+
+        Examples:
+            ```python
+            assert_that(leaderboard.scores).is_sorted_descending()
+            assert_that(posts).is_sorted_descending(key=lambda post: post.created_at)
+            ```
+
+        Args:
+            key: A function that returns the value to compare for each element.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element is less than the one after it.
+            ValueError: If the collection is a set.
+        """
+        __tracebackhide__ = True
+
+        if isinstance(self._actual, Set):
+            raise ValueError("collection must not be a set, because a set has no order")
+
+        values: list[Any] = list(self._actual) if key is None else [key(element) for element in self._actual]
+
+        for previous, current in pairwise(values):
+            if previous < current:
+                self._fail(check="to be sorted in descending order")
         return self
