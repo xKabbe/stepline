@@ -2,10 +2,10 @@
 
 from collections.abc import Collection
 
-from stepline.assertions._object_assert import ObjectAssert
+from stepline.assertions._sized_assert import SizedAssert
 
 
-class CollectionAssert[E](ObjectAssert[Collection[E]]):
+class CollectionAssert[E](SizedAssert[Collection[E]]):
     """Assertions for collections such as lists, tuples and sets."""
 
     # TODO: Extend class-docstring with the list of checks and examples
