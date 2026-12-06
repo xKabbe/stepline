@@ -1,8 +1,209 @@
 """Tests for the assertions for exceptions."""
 
+import re
+
+import pytest
+
 from stepline.assertions import ExceptionAssert, ObjectAssert
+from stepline.errors import AssertionFailedError
+
+INVALID_LITERAL = "invalid literal for int() with base 10: 'not a number'"
+
+
+class ParseError(Exception):
+    """An exception with its own `__str__`, whose message differs from its argument."""
+
+    def __init__(self, line: int) -> None:
+        """
+        Create the error for a line.
+
+        Args:
+            line: The line in which parsing failed.
+        """
+        super().__init__(line)
+        self.line = line
+
+    def __str__(self) -> str:
+        """Build the message from the line."""
+        return f"parse error in line {self.line}"
 
 
 def test_assert_class_is_an_object_assert() -> None:
     """The assertion is an `ObjectAssert`, so all generic checks work on exceptions."""
     assert issubclass(ExceptionAssert, ObjectAssert)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected"),
+    [
+        pytest.param(ValueError("invalid input"), "invalid input", id="text"),
+        pytest.param(KeyError("id"), "'id'", id="key-error-with-quotes"),
+        pytest.param(ValueError("a", 1), "('a', 1)", id="several-arguments"),
+        pytest.param(ValueError(), "", id="no-arguments"),
+        pytest.param(ParseError(3), "parse error in line 3", id="own-str"),
+    ],
+)
+def test_assertion_has_message_passes_for_the_same_message(actual: BaseException, expected: str) -> None:
+    """
+    The check passes if `str(exception)` equals the text, also where it differs from the first argument.
+
+    Args:
+        actual: The exception to check.
+        expected: The message of the exception.
+    """
+    ExceptionAssert(actual).has_message(expected)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected"),
+    [
+        pytest.param(ValueError("invalid input"), "invalid", id="part-of-the-message"),
+        pytest.param(ValueError("invalid input"), "Invalid input", id="different-case"),
+        pytest.param(ValueError("invalid input"), "invalid input ", id="trailing-space"),
+        pytest.param(KeyError("id"), "id", id="key-error-without-quotes"),
+        pytest.param(ParseError(3), "3", id="argument-instead-of-message"),
+    ],
+)
+def test_assertion_has_message_fails_for_another_message(actual: BaseException, expected: str) -> None:
+    """
+    The check fails if the message differs from the text, even only in a part, the case or a space.
+
+    Args:
+        actual: The exception to check.
+        expected: A text that differs from the message.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_message(expected)
+
+    assert error_info.value.failure.check == "to have the message"
+    assert error_info.value.failure.expected is expected
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.found == str(actual)
+    assert error_info.value.failure.negated is False
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected"),
+    [
+        pytest.param(ValueError(INVALID_LITERAL), "invalid literal", id="start"),
+        pytest.param(ValueError(INVALID_LITERAL), "base 10", id="middle"),
+        pytest.param(ValueError(INVALID_LITERAL), "'not a number'", id="end"),
+        pytest.param(ValueError(INVALID_LITERAL), INVALID_LITERAL, id="whole-message"),
+        pytest.param(ValueError(INVALID_LITERAL), "", id="empty-text"),
+        pytest.param(KeyError("id"), "id", id="key-error"),
+        pytest.param(ParseError(3), "line 3", id="own-str"),
+    ],
+)
+def test_assertion_has_message_containing_passes_for_messages_with_the_text(
+    actual: BaseException, expected: str
+) -> None:
+    """
+    The check passes if the text appears anywhere in the message, or is the whole message.
+
+    Args:
+        actual: The exception to check.
+        expected: A text that the message contains.
+    """
+    ExceptionAssert(actual).has_message_containing(expected)
+
+
+@pytest.mark.parametrize(
+    ("actual", "expected"),
+    [
+        pytest.param(ValueError(INVALID_LITERAL), "Invalid literal", id="different-case"),
+        pytest.param(ValueError(INVALID_LITERAL), "float", id="missing-text"),
+        pytest.param(ValueError(INVALID_LITERAL), f"{INVALID_LITERAL}!", id="longer-than-the-message"),
+        pytest.param(ValueError(), "anything", id="empty-message"),
+    ],
+)
+def test_assertion_has_message_containing_fails_for_messages_without_the_text(
+    actual: BaseException, expected: str
+) -> None:
+    """
+    The check fails if the message does not contain the text, compared exactly, including case.
+
+    Args:
+        actual: The exception to check.
+        expected: A text that the message does not contain.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_message_containing(expected)
+
+    assert error_info.value.failure.check == "to have a message containing"
+    assert error_info.value.failure.expected is expected
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.found == str(actual)
+    assert error_info.value.failure.negated is False
+
+
+@pytest.mark.parametrize(
+    ("actual", "pattern"),
+    [
+        pytest.param(ValueError(INVALID_LITERAL), r"invalid literal", id="plain-text"),
+        pytest.param(ValueError(INVALID_LITERAL), r"base \d+", id="character-class"),
+        pytest.param(ValueError(INVALID_LITERAL), r"^invalid .* number'$", id="whole-message"),
+        pytest.param(ValueError(INVALID_LITERAL), re.compile("INVALID", re.IGNORECASE), id="compiled-with-flags"),
+        pytest.param(ValueError(INVALID_LITERAL), re.escape("int() with base"), id="escaped-special-characters"),
+        pytest.param(ValueError(), r"^$", id="empty-message"),
+    ],
+)
+def test_assertion_has_message_matching_passes_for_matching_messages(
+    actual: BaseException, pattern: str | re.Pattern[str]
+) -> None:
+    """
+    The check passes if the pattern matches anywhere in the message, also with anchors, flags or escaped text.
+
+    Args:
+        actual: The exception to check.
+        pattern: A pattern that matches the message.
+    """
+    ExceptionAssert(actual).has_message_matching(pattern)
+
+
+@pytest.mark.parametrize(
+    ("actual", "pattern"),
+    [
+        pytest.param(ValueError(INVALID_LITERAL), r"float", id="no-match"),
+        pytest.param(ValueError(INVALID_LITERAL), r"INVALID", id="different-case-without-flag"),
+        pytest.param(ValueError(INVALID_LITERAL), r"int() with base", id="unescaped-special-characters"),
+        pytest.param(ValueError(INVALID_LITERAL), r"^base", id="start-anchor"),
+        pytest.param(ValueError(INVALID_LITERAL), r"number$", id="end-anchor"),
+    ],
+)
+def test_assertion_has_message_matching_fails_for_other_messages(
+    actual: BaseException, pattern: str | re.Pattern[str]
+) -> None:
+    """
+    The check fails if the pattern does not match, including text with unescaped special characters.
+
+    Args:
+        actual: The exception to check.
+        pattern: A pattern that does not match the message.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        ExceptionAssert(actual).has_message_matching(pattern)
+
+    assert error_info.value.failure.check == "to have a message matching"
+    assert error_info.value.failure.expected == pattern
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.found == str(actual)
+    assert error_info.value.failure.negated is False
+
+
+@pytest.mark.parametrize(
+    "pattern",
+    [
+        pytest.param("(", id="unclosed-group"),
+        pytest.param("[a-", id="unclosed-character-set"),
+        pytest.param("*", id="nothing-to-repeat"),
+    ],
+)
+def test_assertion_has_message_matching_rejects_an_invalid_pattern(pattern: str) -> None:
+    """
+    An invalid pattern is a mistake in the test, not a failed check.
+
+    Args:
+        pattern: A pattern that is not a valid regular expression.
+    """
+    with pytest.raises(ValueError, match="invalid pattern:"):
+        ExceptionAssert(ValueError(INVALID_LITERAL)).has_message_matching(pattern)
