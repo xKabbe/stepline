@@ -430,3 +430,36 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
                 check=f"not to have an element that satisfies {label or predicate_name_description}", negated=True
             )
         return self
+
+    def has_no_duplicates(self) -> Self:
+        """
+        Check that no element is equal to another one, using `==`.
+
+        Sets and mappings never have duplicates, so the check is meant for lists, tuples and similar collections. The
+        elements do not need to be hashable. The failure message names the duplicated values.
+
+        Examples:
+            ```python
+            assert_that(users.emails).has_no_duplicates()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element appears more than once.
+        """
+        __tracebackhide__ = True
+
+        seen = []
+        duplicates = []
+
+        for element in self._actual:
+            if element not in seen:
+                seen.append(element)
+            elif element not in duplicates:
+                duplicates.append(element)
+
+        if duplicates:
+            self._fail(check="not to have duplicates", negated=True)
+        return self
