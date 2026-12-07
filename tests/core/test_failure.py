@@ -21,8 +21,8 @@ def test_failure_holds_all_given_fields() -> None:
     assert failure.description == description
 
 
-def test_failure_defaults_to_no_expected_value_and_no_description() -> None:
-    """A failure created without expected value and description uses the defaults."""
+def test_failure_defaults_to_no_expected_value_no_description_and_no_details() -> None:
+    """A failure created without expected value, description and details uses the defaults."""
     check = "to be positive"
     actual = -2
 
@@ -32,6 +32,7 @@ def test_failure_defaults_to_no_expected_value_and_no_description() -> None:
     assert failure.actual == actual
     assert failure.expected is NotSet.NOT_SET
     assert failure.description is None
+    assert failure.details == {}
 
 
 def test_failure_distinguishes_expected_none_from_no_expected_value() -> None:
