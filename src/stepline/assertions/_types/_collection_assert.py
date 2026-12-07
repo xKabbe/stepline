@@ -463,3 +463,61 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         if duplicates:
             self._fail(check="not to have duplicates", negated=True)
         return self
+
+    def is_subset_of(self, other: Collection[object]) -> Self:
+        """
+        Check that every element of the collection is also an element of the other collection.
+
+        Duplicates and order do not matter, and the other collection may contain more elements. An empty collection is a
+        subset of every collection. The failure message names the elements that are not in the other collection.
+
+        Examples:
+            ```python
+            assert_that(user.permissions).is_subset_of(role.permissions)
+            ```
+
+        Args:
+            other: The collection that must contain every element.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element is not in the other collection.
+        """
+        __tracebackhide__ = True
+
+        unexpected = [element for element in self._actual if element not in other]
+
+        if unexpected:
+            self._fail(check="to be a subset of", expected=other)
+        return self
+
+    def is_superset_of(self, other: Collection[object]) -> Self:
+        """
+        Check that every element of the other collection is also an element of this collection.
+
+        Duplicates and order do not matter, and this collection may contain more elements. Every collection is a
+        superset of an empty one. The failure message names the elements that are missing.
+
+        Examples:
+            ```python
+            assert_that(role.permissions).is_superset_of(required_permissions)
+            ```
+
+        Args:
+            other: The collection whose elements must all be in this collection.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element of the other collection is missing.
+        """
+        __tracebackhide__ = True
+
+        missing = [element for element in other if element not in self._actual]
+
+        if missing:
+            self._fail(check="to be a superset of", expected=other)
+        return self
