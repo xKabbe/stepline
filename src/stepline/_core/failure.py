@@ -1,6 +1,7 @@
 """The failure object that describes a failed check."""
 
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, field
 from enum import Enum, auto
 
 
@@ -30,6 +31,8 @@ class Failure:
         negated: Whether the check is negated, e.g. for `is_not_equal_to()`. The expected value is then the value that
             must not be found.
         description: The description given to `assert_that`, or `None`.
+        details: Further values that explain the failure, by label, e.g. the missing elements of a collection. They are
+            shown below the comparison, in the given order.
     """
 
     check: str
@@ -38,3 +41,4 @@ class Failure:
     found: object = NotSet.NOT_SET
     negated: bool = False
     description: str | None = None
+    details: Mapping[str, object] = field(default_factory=dict)

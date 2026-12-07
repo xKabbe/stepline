@@ -1,6 +1,6 @@
 """The base assertion class with the generic assertions that work for every value."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from typing import NoReturn, Self
 
 from stepline._core.failure import Failure, NotSet
@@ -267,7 +267,12 @@ class ObjectAssert[T]:
         return self
 
     def _fail(
-        self, check: str, expected: object = NotSet.NOT_SET, found: object = NotSet.NOT_SET, negated: bool = False
+        self,
+        check: str,
+        expected: object = NotSet.NOT_SET,
+        found: object = NotSet.NOT_SET,
+        negated: bool = False,
+        details: Mapping[str, object] | None = None,
     ) -> NoReturn:
         """
         Raise an `AssertionFailedError` with a failure for this assertion's value and description.
@@ -281,6 +286,8 @@ class ObjectAssert[T]:
                 value itself.
             negated: Whether the check is negated, e.g. for `is_not_equal_to()`. The expected value is then the value
                 that must not be found.
+            details: Further values that explain the failure, by label, e.g. `{"missing": [3]}`. They are shown below
+                the comparison, in the given order.
 
         Raises:
             AssertionFailedError: Always, with the failure that describes the failed check.
@@ -295,5 +302,6 @@ class ObjectAssert[T]:
                 found=found,
                 negated=negated,
                 description=self._description,
+                details=details or {},
             )
         )
