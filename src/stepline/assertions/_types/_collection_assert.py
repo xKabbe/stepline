@@ -334,3 +334,99 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
             if previous < current:
                 self._fail(check="to be sorted in descending order")
         return self
+
+    def all_satisfy(self, predicate: Callable[[E], object], *, label: str | None = None) -> Self:
+        """
+        Check that every element satisfies a condition of your own.
+
+        The condition works as for `satisfies`: truthy results pass, errors of `predicate` are passed on, and `label`
+        names the condition. An empty collection passes, because no element fails. The failure message names the
+        elements that do not satisfy the condition.
+
+        Examples:
+            ```python
+            assert_that(order.prices).all_satisfy(lambda price: price > 0, label="a positive price")
+            ```
+
+        Args:
+            predicate: The condition, called with each element. Its result decides whether the element passes.
+            label: A name for the condition, shown in the failure message, e.g. "a positive price".
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element does not satisfy the condition.
+        """
+        __tracebackhide__ = True
+
+        failing = [element for element in self._actual if not predicate(element)]
+
+        if failing:
+            name = getattr(predicate, "__name__", "<lambda>")
+            predicate_name_description = "the given condition" if name == "<lambda>" else name
+            self._fail(check=f"to have only elements that satisfy {label or predicate_name_description}")
+        return self
+
+    def any_satisfy(self, predicate: Callable[[E], object], *, label: str | None = None) -> Self:
+        """
+        Check that at least one element satisfies a condition of your own.
+
+        The condition works as for `satisfies`. An empty collection fails, because no element satisfies the condition.
+
+        Examples:
+            ```python
+            assert_that(users).any_satisfy(lambda user: user.is_admin, label="an admin")
+            ```
+
+        Args:
+            predicate: The condition, called with each element. Its result decides whether the element passes.
+            label: A name for the condition, shown in the failure message, e.g. "an admin".
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If no element satisfies the condition.
+        """
+        __tracebackhide__ = True
+
+        if not any(predicate(element) for element in self._actual):
+            name = getattr(predicate, "__name__", "<lambda>")
+            predicate_name_description = "the given condition" if name == "<lambda>" else name
+            self._fail(check=f"to have an element that satisfies {label or predicate_name_description}")
+        return self
+
+    def none_satisfy(self, predicate: Callable[[E], object], *, label: str | None = None) -> Self:
+        """
+        Check that no element satisfies a condition of your own.
+
+        The condition works as for `satisfies`. An empty collection passes. The failure message names the elements that
+        satisfy the condition.
+
+        Examples:
+            ```python
+            assert_that(log.lines).none_satisfy(lambda line: "ERROR" in line, label="an error line")
+            ```
+
+        Args:
+            predicate: The condition, called with each element. Its result decides whether the element fails.
+            label: A name for the condition, shown in the failure message, e.g. "an error line".
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If an element satisfies the condition.
+        """
+        __tracebackhide__ = True
+
+        matching = [element for element in self._actual if predicate(element)]
+
+        if matching:
+            name = getattr(predicate, "__name__", "<lambda>")
+            predicate_name_description = "the given condition" if name == "<lambda>" else name
+            self._fail(
+                check=f"not to have an element that satisfies {label or predicate_name_description}", negated=True
+            )
+        return self
