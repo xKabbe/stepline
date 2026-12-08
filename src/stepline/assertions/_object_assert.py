@@ -261,9 +261,7 @@ class ObjectAssert[T]:
         __tracebackhide__ = True
 
         if not predicate(self._actual):
-            name = getattr(predicate, "__name__", "<lambda>")
-            predicate_name_description = "the given condition" if name == "<lambda>" else name
-            self._fail(check=f"to satisfy {label or predicate_name_description}")
+            self._fail(check=f"to satisfy {self._condition_name(predicate=predicate, label=label)}")
         return self
 
     def _fail(
@@ -305,3 +303,18 @@ class ObjectAssert[T]:
                 details=details or {},
             )
         )
+
+    @staticmethod
+    def _condition_name(predicate: Callable[..., object], label: str | None) -> str:
+        """
+        Return the name of a condition for a failure message.
+
+        Args:
+            predicate: The condition, named by its function name if it has a useful one.
+            label: A name given for the condition, which takes precedence.
+
+        Returns:
+            The label if given, else the function name, else "the given condition" for a lambda.
+        """
+        name = getattr(predicate, "__name__", "<lambda>")
+        return label or ("the given condition" if name == "<lambda>" else name)

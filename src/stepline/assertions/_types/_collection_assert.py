@@ -459,11 +459,8 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         failing = [element for element in self._actual if not predicate(element)]
 
         if failing:
-            name = getattr(predicate, "__name__", "<lambda>")
-            predicate_name_description = "the given condition" if name == "<lambda>" else name
-
             self._fail(
-                check=f"to have only elements that satisfy {label or predicate_name_description}",
+                check=f"to have only elements that satisfy {self._condition_name(predicate=predicate, label=label)}",
                 details={"failing": failing},
             )
         return self
@@ -492,10 +489,9 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         __tracebackhide__ = True
 
         if not any(predicate(element) for element in self._actual):
-            name = getattr(predicate, "__name__", "<lambda>")
-            predicate_name_description = "the given condition" if name == "<lambda>" else name
-
-            self._fail(check=f"to have an element that satisfies {label or predicate_name_description}")
+            self._fail(
+                check=f"to have an element that satisfies {self._condition_name(predicate=predicate, label=label)}"
+            )
         return self
 
     def none_satisfy(self, predicate: Callable[[E], object], *, label: str | None = None) -> Self:
@@ -525,11 +521,8 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         matching = [element for element in self._actual if predicate(element)]
 
         if matching:
-            name = getattr(predicate, "__name__", "<lambda>")
-            predicate_name_description = "the given condition" if name == "<lambda>" else name
-
             self._fail(
-                check=f"not to have an element that satisfies {label or predicate_name_description}",
+                check=f"not to have an element that satisfies {self._condition_name(predicate=predicate, label=label)}",
                 negated=True,
                 details={"matching": matching},
             )
