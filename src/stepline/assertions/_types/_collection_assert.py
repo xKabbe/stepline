@@ -386,11 +386,12 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         if isinstance(self._actual, Set):
             raise ValueError("collection must not be a set, because a set has no order")
 
-        values: list[Any] = list(self._actual) if key is None else [key(element) for element in self._actual]
+        elements = list(self._actual)
+        values: list[Any] = elements if key is None else [key(element) for element in elements]
 
-        for previous, current in pairwise(values):
+        for i, (previous, current) in enumerate(pairwise(values)):
             if previous > current:
-                self._fail(check="to be sorted", details={"first unsorted": [previous, current]})
+                self._fail(check="to be sorted", details={"first unsorted": [elements[i], elements[i + 1]]})
         return self
 
     def is_sorted_descending(self, *, key: Callable[[E], Any] | None = None) -> Self:
@@ -420,11 +421,14 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         if isinstance(self._actual, Set):
             raise ValueError("collection must not be a set, because a set has no order")
 
-        values: list[Any] = list(self._actual) if key is None else [key(element) for element in self._actual]
+        elements = list(self._actual)
+        values: list[Any] = elements if key is None else [key(element) for element in elements]
 
-        for previous, current in pairwise(values):
+        for i, (previous, current) in enumerate(pairwise(values)):
             if previous < current:
-                self._fail(check="to be sorted in descending order", details={"first unsorted": [previous, current]})
+                self._fail(
+                    check="to be sorted in descending order", details={"first unsorted": [elements[i], elements[i + 1]]}
+                )
         return self
 
     def all_satisfy(self, predicate: Callable[[E], object], *, label: str | None = None) -> Self:
@@ -587,7 +591,7 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         """
         __tracebackhide__ = True
 
-        unexpected = [element for element in self._actual if element not in other]
+        unexpected = _not_in(self._actual, other)
 
         if unexpected:
             self._fail(check="to be a subset of", expected=other, details={"unexpected": unexpected})
@@ -616,7 +620,7 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         """
         __tracebackhide__ = True
 
-        missing = [element for element in other if element not in self._actual]
+        missing = _not_in(other, self._actual)
 
         if missing:
             self._fail(check="to be a superset of", expected=other, details={"missing": missing})
