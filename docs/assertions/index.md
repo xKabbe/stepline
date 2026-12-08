@@ -47,7 +47,9 @@ gets `BooleanAssert` and not `NumberAssert`, and a `str` gets `StringAssert` and
 `CollectionAssert`, even though Python treats them as a number and a collection.
 
 Every assertion class also has the [generic checks](object_assert.md), such as
-`is_equal_to()` and `is_none()`, which work for any value.
+`is_equal_to()` and `is_none()`, which work for any value. Strings, bytes, collections and
+mappings also share the [length checks](sized_assert.md), such as `is_empty()` and
+`has_length()`.
 
 ## Describing the value
 

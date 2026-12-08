@@ -35,7 +35,8 @@ def format_failure(failure: Failure) -> str:
     Build the message for a failed check.
 
     The first line describes the check and stands on its own, as pytest shows only this line in its short test summary.
-    If the check has an expected value, a tree below it compares the expected value with the found one.
+    If the check has an expected value, a tree below it compares the expected value with the found one. Details follow
+    in the same tree, also for a check without an expected value.
 
     Values are shown with `repr`, so strings, `None` and numbers stay distinguishable. Long values are shortened: in the
     first line strongly, so that it stays short, and in the tree only if they are very large.
@@ -47,11 +48,29 @@ def format_failure(failure: Failure) -> str:
         ╰─ actual    404
         ```
 
+        ```text
+        expected [1, 2, 4] to contain only [1, 2, 3]
+        ├─ expected    [1, 2, 3]
+        ├─ actual      [1, 2, 4]
+        ├─ missing     [3]
+        ╰─ unexpected  [4]
+        ```
+
+        ```text
+        expected ['a', 'b', 'a'] not to have duplicates
+        ╰─ duplicates  ['a']
+        ```
+
+        ```text
+        expected [1, 3, 2] to be sorted
+        ╰─ first unsorted  [3, 2]
+        ```
+
     Args:
         failure: The failure that describes the failed check.
 
     Returns:
-        The message, with the tree only if the check has an expected value.
+        The message, with the tree only if the check has an expected value or details.
     """
     prefix = f"{failure.description}: " if failure.description else ""
     actual_value = (
@@ -61,17 +80,24 @@ def format_failure(failure: Failure) -> str:
     )
     headline = f"{prefix}expected {actual_value} {failure.check}"
 
-    if failure.expected is NotSet.NOT_SET:
+    rows = []
+    if failure.expected is not NotSet.NOT_SET:
+        headline = f"{headline} {_HEADLINE_REPR.repr(failure.expected)}"
+        actual_or_found = failure.actual if failure.found is NotSet.NOT_SET else failure.found
+
+        rows.append(("expected not" if failure.negated else "expected", failure.expected))
+        rows.append(("actual", actual_or_found))
+    rows.extend(failure.details.items())
+
+    if not rows:
         return headline
 
-    found = failure.actual if failure.found is NotSet.NOT_SET else failure.found
-    expected_label = "expected not" if failure.negated else "expected"
-    actual_label = "actual"
-    width = max(len(expected_label), len(actual_label))
+    width = max(len(label) for label, _ in rows)
     gap = " " * _LABEL_GAP
+    lines = [headline]
+    for i, (label, value) in enumerate(rows):
+        branch = "╰─" if i == len(rows) - 1 else "├─"
+        line = f"{branch} {label:<{width}}{gap}{_TREE_REPR.repr(value)}"
+        lines.append(line)
 
-    return (
-        f"{headline} {_HEADLINE_REPR.repr(failure.expected)}\n"
-        f"├─ {expected_label:<{width}}{gap}{_TREE_REPR.repr(failure.expected)}\n"
-        f"╰─ {actual_label:<{width}}{gap}{_TREE_REPR.repr(found)}"
-    )
+    return "\n".join(lines)

@@ -230,3 +230,40 @@ def test_message_shows_a_placeholder_for_a_value_with_a_broken_repr() -> None:
     )
 
     assert expected.fullmatch(format_failure(failure=failure))
+
+
+def test_message_adds_details_below_the_comparison() -> None:
+    """Details follow the expected and the actual value in the same tree, in the given order and aligned with them."""
+    failure = Failure(
+        check="to contain only", actual=[1, 2, 4], expected=[1, 2, 3], details={"missing": [3], "unexpected": [4]}
+    )
+
+    assert format_failure(failure=failure) == "\n".join(
+        [
+            "expected [1, 2, 4] to contain only [1, 2, 3]",
+            "├─ expected    [1, 2, 3]",
+            "├─ actual      [1, 2, 4]",
+            "├─ missing     [3]",
+            "╰─ unexpected  [4]",
+        ]
+    )
+
+
+def test_message_shows_details_as_a_tree_without_an_expected_value() -> None:
+    """Without an expected value, details get a tree of their own and the headline ends with the check."""
+    failure = Failure(check="to be sorted", actual=[1, 3, 2], details={"first unsorted": [3, 2]})
+
+    assert format_failure(failure=failure) == "\n".join(
+        ["expected [1, 3, 2] to be sorted", "╰─ first unsorted  [3, 2]"]
+    )
+
+
+def test_message_shortens_very_large_values_in_the_details() -> None:
+    """Details are shortened like the other values in the tree."""
+    failure = Failure(
+        check="not to have duplicates", actual=["a"], negated=True, details={"duplicates": list(range(60))}
+    )
+
+    assert format_failure(failure=failure) == "\n".join(
+        ["expected ['a'] not to have duplicates", f"╰─ duplicates  [{', '.join([str(i) for i in range(50)])}, ...]"]
+    )
