@@ -90,3 +90,61 @@ class BytesAssert(SizedAssert[bytes | bytearray]):
                 check="not to contain the byte" if single_byte else "not to contain", expected=expected, negated=True
             )
         return self
+
+    def starts_with(self, prefix: bytes | bytearray) -> Self:
+        r"""
+        Check that the value starts with the given byte sequence.
+
+        Useful for file signatures, the bytes at the start of a file that tell its format.
+
+        Examples:
+            ```python
+            assert_that(image.read_bytes()).starts_with(b"\x89PNG\r\n\x1a\n")
+            ```
+
+        Args:
+            prefix: The byte sequence that the value must start with.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value does not start with the byte sequence.
+            ValueError: If the byte sequence is empty, because every value starts with it.
+        """
+        __tracebackhide__ = True
+
+        if len(prefix) == 0:
+            raise ValueError("prefix must not be empty")
+
+        if not self._actual.startswith(prefix):
+            self._fail(check="to start with", expected=prefix, found=self._actual[: len(prefix)])
+        return self
+
+    def ends_with(self, suffix: bytes | bytearray) -> Self:
+        r"""
+        Check that the value ends with the given byte sequence.
+
+        Examples:
+            ```python
+            assert_that(message.encode()).ends_with(b"\r\n")
+            ```
+
+        Args:
+            suffix: The byte sequence that the value must end with.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value does not end with the byte sequence.
+            ValueError: If the byte sequence is empty, because every value ends with it.
+        """
+        __tracebackhide__ = True
+
+        if len(suffix) == 0:
+            raise ValueError("suffix must not be empty")
+
+        if not self._actual.endswith(suffix):
+            self._fail(check="to end with", expected=suffix, found=self._actual[-len(suffix) :])
+        return self
