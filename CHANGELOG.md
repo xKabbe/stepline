@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0](https://github.com/xKabbe/stepline/compare/v0.1.0...v0.2.0) (2026-12-10)
+
+
+### Features
+
+* **assertions:** add bytes assertions ([0731551](https://github.com/xKabbe/stepline/commit/07315513f7b1a356fe2962a1146560ab3f0f8baa))
+* **assertions:** add collection assertions ([557599f](https://github.com/xKabbe/stepline/commit/557599fac8a86aa523729ce1ba66c59009dabbcc))
+* **assertions:** add exception assertions ([255c0d3](https://github.com/xKabbe/stepline/commit/255c0d3016c811c6b725ba1d4e13b24029541ec7))
+
 ## [0.1.0](https://github.com/xKabbe/stepline/compare/v0.0.2...v0.1.0) (2026-12-02)
 
 
