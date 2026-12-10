@@ -148,3 +148,72 @@ class BytesAssert(SizedAssert[bytes | bytearray]):
         if not self._actual.endswith(suffix):
             self._fail(check="to end with", expected=suffix, found=self._actual[-len(suffix) :])
         return self
+
+    def is_valid_utf8(self) -> Self:
+        """
+        Check that the value is valid UTF-8, so that it can be decoded without errors.
+
+        Empty bytes are valid UTF-8. The failure message names the position of the first invalid byte.
+
+        Examples:
+            ```python
+            assert_that(response.content).is_valid_utf8()
+            ```
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value is not valid UTF-8.
+        """
+        __tracebackhide__ = True
+
+        try:
+            self._actual.decode()
+        except UnicodeDecodeError as error:
+            details = {"position": error.start, "bytes": error.object[error.start : error.end], "reason": error.reason}
+        else:
+            return self
+
+        self._fail(check="to be valid UTF-8", details=details)
+
+    def decodes_to(self, expected: str, encoding: str = "utf-8") -> Self:
+        """
+        Check that the value, decoded with the given encoding, equals the given text.
+
+        Bytes that the encoding cannot decode fail the check, as they are a mistake in the tested code. A byte order
+        mark is part of the text unless the encoding removes it, as `"utf-8-sig"` does.
+
+        Examples:
+            ```python
+            assert_that(response.content).decodes_to('{"status": "ok"}')
+            assert_that(legacy_file.read_bytes()).decodes_to("Grüße", encoding="latin-1")
+            ```
+
+        Args:
+            expected: The text that the decoded value must equal.
+            encoding: The name of the encoding, as for `bytes.decode`, e.g. "utf-8" or "latin-1".
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the value cannot be decoded or the decoded text differs from the given one.
+            ValueError: If the encoding is unknown or not a text encoding.
+        """
+        __tracebackhide__ = True
+
+        check = f"to decode as {encoding} to"
+
+        try:
+            found = self._actual.decode(encoding)
+        except LookupError as error:
+            raise ValueError(f"invalid encoding: {error}") from error
+        except UnicodeDecodeError as error:
+            details = {"position": error.start, "bytes": error.object[error.start : error.end], "reason": error.reason}
+        else:
+            if found != expected:
+                self._fail(check=check, expected=expected, found=found)
+            return self
+
+        self._fail(check=check, expected=expected, details=details)
