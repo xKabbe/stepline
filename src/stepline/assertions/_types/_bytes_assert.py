@@ -6,9 +6,34 @@ from stepline.assertions._sized_assert import SizedAssert
 
 
 class BytesAssert(SizedAssert[bytes | bytearray]):
-    """Assertions for `bytes` and `bytearray` values."""
+    r"""
+    Assertions for binary data: `bytes` and `bytearray`, for example payloads, file contents or encoded text.
 
-    # TODO: Extend class-docstring with the list of checks and examples
+    `assert_that` returns this class for both types. A `bytes` and a `bytearray` with the same content are equal, so
+    the checks treat them alike, as the value and as the argument.
+
+    The bytes checks, grouped by what they look at:
+
+    - Content: `contains`, `does_not_contain`, `starts_with`, `ends_with`
+    - Encoding: `is_valid_utf8`, `decodes_to`
+
+    The length checks of `SizedAssert`, such as `is_empty` or `has_length`, count bytes, not characters, and all
+    generic checks of `ObjectAssert` are available as well.
+
+    `contains` and `does_not_contain` take a byte sequence or a single byte as an `int` from 0 to 255. Failure messages
+    show bytes as `repr`, also a single byte given as an `int`, and name the position and the reason when bytes cannot
+    be decoded. Invalid arguments, such as an empty byte sequence or an unknown encoding, raise a `ValueError`, as
+    they are a mistake in the test and not a failed check.
+
+    Every check returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
+
+    Examples:
+        ```python
+        assert_that(image.read_bytes(), description="image").starts_with(b"\x89PNG\r\n\x1a\n")
+        assert_that(response.content).is_valid_utf8().contains(b"<title>")
+        assert_that(legacy_file.read_bytes()).decodes_to("Grüße", encoding="latin-1")
+        ```
+    """
 
     def contains(self, expected: bytes | bytearray | int) -> Self:
         """
