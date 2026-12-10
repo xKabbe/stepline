@@ -20,7 +20,6 @@ def test_assert_class_is_a_sized_assert() -> None:
     assert issubclass(BytesAssert, SizedAssert)
 
 
-# region contains()
 @pytest.mark.parametrize(
     ("actual", "expected"),
     [
@@ -102,7 +101,7 @@ def test_assertion_contains_fails_for_a_missing_single_byte_and_shows_it_as_byte
 
     assert error_info.value.failure.check == "to contain the byte"
     assert error_info.value.failure.actual is actual
-    assert error_info.value.failure.expected is shown
+    assert error_info.value.failure.expected == shown
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is False
     assert error_info.value.failure.details == {}
@@ -144,10 +143,6 @@ def test_assertion_contains_rejects_an_int_that_is_not_a_byte(expected: int) -> 
         BytesAssert(b"abc").contains(expected)
 
 
-# endregion
-
-
-# region does_not_contain()
 @pytest.mark.parametrize(
     ("actual", "expected"),
     [
@@ -225,7 +220,7 @@ def test_assertion_does_not_contain_fails_for_a_contained_single_byte_and_shows_
 
     assert error_info.value.failure.check == "not to contain the byte"
     assert error_info.value.failure.actual is actual
-    assert error_info.value.failure.expected is shown
+    assert error_info.value.failure.expected == shown
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is True
     assert error_info.value.failure.details == {}
@@ -267,10 +262,6 @@ def test_assertion_does_not_contain_rejects_an_int_that_is_not_a_byte(expected: 
         BytesAssert(b"abc").does_not_contain(expected)
 
 
-# endregion
-
-
-# region starts_with()
 @pytest.mark.parametrize(
     ("actual", "prefix"),
     [
@@ -340,10 +331,6 @@ def test_assertion_starts_with_rejects_an_empty_prefix(prefix: bytes | bytearray
         BytesAssert(b"abc").starts_with(prefix)
 
 
-# endregion
-
-
-# region ends_with()
 @pytest.mark.parametrize(
     ("actual", "suffix"),
     [
@@ -413,10 +400,6 @@ def test_assertion_ends_with_rejects_an_empty_suffix(suffix: bytes | bytearray) 
         BytesAssert(b"abc").ends_with(suffix)
 
 
-# endregion
-
-
-# region is_valid_utf8()
 @pytest.mark.parametrize(
     "actual",
     [
@@ -480,12 +463,12 @@ def test_assertion_is_valid_utf8_fails_and_names_the_first_invalid_bytes(
 
 def test_assertion_is_valid_utf8_does_not_chain_the_decoding_error() -> None:
     """The failure does not carry the `UnicodeDecodeError` as context, so the traceback shows only the failed check."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        BytesAssert(GREETING_LATIN1).is_valid_utf8()
+
+    assert error_info.value.__context__ is None
 
 
-# endregion
-
-
-# region decodes_to()
 @pytest.mark.parametrize(
     ("actual", "expected", "encoding"),
     [
@@ -581,6 +564,7 @@ def test_assertion_decodes_to_fails_and_names_the_bytes_that_cannot_be_decoded(
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is False
     assert error_info.value.failure.details == details
+    assert error_info.value.__context__ is None
 
 
 @pytest.mark.parametrize(
@@ -599,6 +583,3 @@ def test_assertion_decodes_to_rejects_an_invalid_encoding(encoding: str) -> None
     """
     with pytest.raises(ValueError, match="invalid encoding:"):
         BytesAssert(GREETING_UTF8).decodes_to("Grüsse", encoding)
-
-
-# endregion
