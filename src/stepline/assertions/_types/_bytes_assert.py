@@ -5,6 +5,32 @@ from typing import Self
 from stepline.assertions._sized_assert import SizedAssert
 
 
+def _needle(expected: bytes | bytearray | int) -> tuple[bytes | bytearray, bool]:
+    """
+    Return the byte sequence to look for, and whether it was given as a single byte.
+
+    A single byte, given as an `int`, becomes a byte sequence of length one, so that it can be shown as bytes in a
+    failure message.
+
+    Args:
+        expected: A byte sequence, or a single byte as an `int`.
+
+    Returns:
+        The byte sequence, and `True` if it was given as a single byte.
+
+    Raises:
+        ValueError: If the byte sequence is empty, or if the `int` is not a byte from 0 to 255.
+    """
+    if isinstance(expected, int):
+        if not 0 <= expected <= 255:
+            raise ValueError("byte must be from 0 to 255")
+        return bytes([expected]), True
+
+    if len(expected) == 0:
+        raise ValueError("byte sequence must not be empty")
+    return expected, False
+
+
 class BytesAssert(SizedAssert[bytes | bytearray]):
     r"""
     Assertions for binary data: `bytes` and `bytearray`, for example payloads, file contents or encoded text.
@@ -61,15 +87,7 @@ class BytesAssert(SizedAssert[bytes | bytearray]):
         """
         __tracebackhide__ = True
 
-        single_byte = False
-        if isinstance(expected, int):
-            if not 0 <= expected <= 255:
-                raise ValueError("byte must be from 0 to 255")
-
-            single_byte = True
-            expected = bytes([expected])
-        elif len(expected) == 0:
-            raise ValueError("byte sequence must not be empty")
+        expected, single_byte = _needle(expected=expected)
 
         if expected not in self._actual:
             self._fail(check="to contain the byte" if single_byte else "to contain", expected=expected)
@@ -100,15 +118,7 @@ class BytesAssert(SizedAssert[bytes | bytearray]):
         """
         __tracebackhide__ = True
 
-        single_byte = False
-        if isinstance(expected, int):
-            if not 0 <= expected <= 255:
-                raise ValueError("byte must be from 0 to 255")
-
-            single_byte = True
-            expected = bytes([expected])
-        elif len(expected) == 0:
-            raise ValueError("byte sequence must not be empty")
+        expected, single_byte = _needle(expected=expected)
 
         if expected in self._actual:
             self._fail(
