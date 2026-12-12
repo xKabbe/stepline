@@ -173,7 +173,7 @@ def test_assertion_does_not_raise_returns_the_assertion_itself() -> None:
     """The check returns the assertion for the callable, so that further checks can be chained."""
     assertion = CallableAssert(do_nothing).does_not_raise()
 
-    assert type(assertion) is CallableAssert
+    assert assertion.does_not_raise() is assertion
 
 
 def test_assertion_does_not_raise_calls_the_value_once() -> None:
@@ -211,7 +211,7 @@ def test_assertion_does_not_raise_fails_and_names_the_raised_exception(actual: C
     assert error_info.value.failure.actual is actual
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is True
-    assert error_info.value.failure.details == {"raises": error_info.value.__context__}
+    assert error_info.value.failure.details == {"raised": error_info.value.__context__}
 
 
 def test_assertion_does_not_raise_lets_base_exceptions_through() -> None:

@@ -98,5 +98,5 @@ class CallableAssert(ObjectAssert[Callable[..., object]]):
         try:
             self._actual()
         except Exception as error:
-            self._fail(check="not to raise", negated=True, details={"raises": error})
+            self._fail(check="not to raise", negated=True, details={"raised": error})
         return self
