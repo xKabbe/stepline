@@ -583,3 +583,9 @@ def test_assertion_decodes_to_rejects_an_invalid_encoding(encoding: str) -> None
     """
     with pytest.raises(ValueError, match="invalid encoding:"):
         BytesAssert(GREETING_UTF8).decodes_to("Grüsse", encoding)
+
+
+def test_assertion_decodes_to_rejects_an_invalid_encoding_also_for_empty_bytes() -> None:
+    """An invalid encoding is rejected even if there are no bytes to decode, which Python would not notice itself."""
+    with pytest.raises(ValueError, match="invalid encoding:"):
+        BytesAssert(b"").decodes_to("", encoding="utf-9")
