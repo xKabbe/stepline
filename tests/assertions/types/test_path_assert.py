@@ -13,6 +13,55 @@ GREETING_UTF8 = b"Gr\xc3\xbc\xc3\x9fe"
 GREETING_LATIN1 = b"Gr\xfc\xdfe"
 
 
+class OtherEntry(Path):
+    """A path that exists but is neither a file, a directory nor a symlink, like a named pipe or a device."""
+
+    def exists(self, *, follow_symlinks: bool = True) -> bool:
+        """
+        Report the entry as existing.
+
+        Args:
+            follow_symlinks: Ignored, as the entry is no symlink.
+
+        Returns:
+            Always `True`.
+        """
+        return True
+
+    def is_file(self, *, follow_symlinks: bool = True) -> bool:
+        """
+        Report the entry as no file.
+
+        Args:
+            follow_symlinks: Ignored, as the entry is no symlink.
+
+        Returns:
+            Always `False`.
+        """
+        return False
+
+    def is_dir(self, *, follow_symlinks: bool = True) -> bool:
+        """
+        Report the entry as no directory.
+
+        Args:
+            follow_symlinks: Ignored, as the entry is no symlink.
+
+        Returns:
+            Always `False`.
+        """
+        return False
+
+    def is_symlink(self) -> bool:
+        """
+        Report the entry as no symlink.
+
+        Returns:
+            Always `False`.
+        """
+        return False
+
+
 def symlink(link: Path, target: Path) -> Path:
     """
     Create a symbolic link, or skip the test where the system does not allow it, as on Windows without extra rights.
@@ -175,7 +224,6 @@ def test_assertion_is_file_passes_for_a_file(tmp_path: Path, kind: str) -> None:
         pytest.param("missing", "missing", id="missing"),
         pytest.param("broken-symlink", "a broken symlink", id="broken-symlink"),
         pytest.param("symlink-to-directory", "a symlink to a directory", id="symlink-to-directory"),
-        pytest.param("fifo", "another kind of entry", id="named-pipe"),
     ],
 )
 def test_assertion_is_file_fails_and_names_what_the_path_is(tmp_path: Path, kind: str, found_kind: str) -> None:
@@ -198,6 +246,19 @@ def test_assertion_is_file_fails_and_names_what_the_path_is(tmp_path: Path, kind
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is False
     assert error_info.value.failure.details == {"is": found_kind}
+
+
+def test_assertion_is_file_fails_and_names_another_kind_of_entry() -> None:
+    """An entry that is neither a file, a directory nor a symlink, such as a named pipe, is named as another kind."""
+    actual = OtherEntry("pipe")
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        PathAssert(actual).is_file()
+
+    assert error_info.value.failure.check == "to be a file"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.negated is False
+    assert error_info.value.failure.details == {"is": "another kind of entry"}
 
 
 @pytest.mark.parametrize("kind", ["directory", "empty-directory", "symlink-to-directory"])
