@@ -2,6 +2,7 @@
 
 from typing import Self
 
+from stepline.assertions._helpers import check_encoding, decode_error_details
 from stepline.assertions._sized_assert import SizedAssert
 
 
@@ -206,7 +207,7 @@ class BytesAssert(SizedAssert[bytes | bytearray]):
         try:
             self._actual.decode()
         except UnicodeDecodeError as error:
-            details = {"position": error.start, "bytes": error.object[error.start : error.end], "reason": error.reason}
+            details = decode_error_details(error)
         else:
             return self
 
@@ -239,13 +240,12 @@ class BytesAssert(SizedAssert[bytes | bytearray]):
         __tracebackhide__ = True
 
         check = f"to decode as {encoding} to"
+        check_encoding(encoding)
 
         try:
             found = self._actual.decode(encoding)
-        except LookupError as error:
-            raise ValueError(f"invalid encoding: {error}") from error
         except UnicodeDecodeError as error:
-            details = {"position": error.start, "bytes": error.object[error.start : error.end], "reason": error.reason}
+            details = decode_error_details(error)
         else:
             if found != expected:
                 self._fail(check=check, expected=expected, found=found)
