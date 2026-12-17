@@ -613,6 +613,89 @@ def test_assertion_contains_pattern_rejects_an_invalid_pattern(pattern: str) -> 
 
 
 @pytest.mark.parametrize(
+    ("actual", "pattern"),
+    [
+        pytest.param("order shipped", r"\d+", id="text-pattern"),
+        pytest.param("Order shipped", re.compile("SHIPPED"), id="compiled-pattern-without-flags"),
+        pytest.param("", r"\w+", id="empty-string"),
+    ],
+)
+def test_assertion_does_not_contain_pattern_passes_if_the_pattern_matches_nowhere(
+    actual: str, pattern: str | re.Pattern[str]
+) -> None:
+    """
+    The check passes if the pattern matches no part of the string.
+
+    Args:
+        actual: The checked string.
+        pattern: A pattern that matches nowhere in the string.
+    """
+    StringAssert(actual).does_not_contain_pattern(pattern)
+
+
+@pytest.mark.parametrize(
+    ("actual", "pattern", "expected", "match", "position"),
+    [
+        pytest.param("Started\nERROR: disk full", r"ERROR|Traceback", r"ERROR|Traceback", "ERROR", 8, id="part"),
+        pytest.param("order-17", r"order-\d+", r"order-\d+", "order-17", 0, id="whole-string"),
+        pytest.param("a1 b22 c333", r"\d+", r"\d+", "1", 1, id="first-of-several-matches"),
+        pytest.param(
+            "Order shipped",
+            re.compile("SHIPPED", re.IGNORECASE),
+            "SHIPPED",
+            "shipped",
+            6,
+            id="compiled-pattern-with-flags",
+        ),
+    ],
+)
+def test_assertion_does_not_contain_pattern_fails_and_names_the_first_match(
+    actual: str, pattern: str | re.Pattern[str], expected: str, match: str, position: int
+) -> None:
+    """
+    The check fails if the pattern matches any part of the string, and names the first match and its position.
+
+    Args:
+        actual: The checked string.
+        pattern: A pattern that matches a part of the string.
+        expected: The pattern as text, also for a compiled pattern.
+        match: The text of the first match.
+        position: The position where the first match starts, counted from zero.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        StringAssert(actual).does_not_contain_pattern(pattern)
+
+    assert error_info.value.failure.check == "not to contain a match for"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected == expected
+    assert error_info.value.failure.found is NotSet.NOT_SET
+    assert error_info.value.failure.negated is True
+    assert error_info.value.failure.details == {"match": match, "position": position}
+
+
+def test_assertion_does_not_contain_pattern_names_an_empty_match() -> None:
+    """A pattern that matches the empty text matches every string, and the message names the empty match."""
+    actual = "Hello"
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        StringAssert(actual).does_not_contain_pattern(r"\d*")
+
+    assert error_info.value.failure.details == {"match": "", "position": 0}
+
+
+@pytest.mark.parametrize("pattern", INVALID_PATTERNS)
+def test_assertion_does_not_contain_pattern_rejects_an_invalid_pattern(pattern: str) -> None:
+    """
+    A pattern that is not a valid regular expression is a mistake in the test, and the message says why.
+
+    Args:
+        pattern: An invalid regular expression.
+    """
+    with pytest.raises(ValueError, match="invalid pattern: "):
+        StringAssert("Hello World!").does_not_contain_pattern(pattern)
+
+
+@pytest.mark.parametrize(
     ("actual", "expected"),
     [
         pytest.param("Hello", "hELLO", id="mixed-case"),

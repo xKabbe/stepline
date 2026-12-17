@@ -60,18 +60,33 @@ expected 'http://example.com' to start with 'https://'
 ## Patterns
 
 `matches` and `does_not_match` check whether a regular expression matches the **whole** string,
-as `re.fullmatch` does. `contains_pattern` passes if it matches **any part**, as `re.search` and
-`pytest.raises(match=...)` do:
+as `re.fullmatch` does. `contains_pattern` and `does_not_contain_pattern` check whether it matches
+**any part**, as `re.search` and `pytest.raises(match=...)` do:
 
-| Check              | `r"\d+"` on `"order-17"` | Like            |
-|--------------------|--------------------------|-----------------|
-| `matches`          | fails                    | `re.fullmatch`  |
-| `contains_pattern` | passes                   | `re.search`     |
+| Check                      | `r"\d+"` on `"order-17"` | Like            |
+|----------------------------|--------------------------|-----------------|
+| `matches`                  | fails                    | `re.fullmatch`  |
+| `does_not_match`           | passes                   | `re.fullmatch`  |
+| `contains_pattern`         | passes                   | `re.search`     |
+| `does_not_contain_pattern` | fails                    | `re.search`     |
 
 ```python
 assert_that(order.number).matches(r"ORD-\d{6}")
 assert_that(log_output).contains_pattern(r"finished in \d+ ms")
 assert_that(user.email).matches(re.compile(r"[a-z.]+@example\.com", re.IGNORECASE))
+```
+
+To make sure that a pattern appears nowhere, for example an error in a log, use
+`does_not_contain_pattern`, not `does_not_match`. `does_not_match` passes as soon as the pattern
+does not cover the whole string, so it would not notice the error. The failure message names the
+first match and where it starts, which helps when a long string is shortened in the message:
+
+```text
+expected 'Started\nERROR: disk full\nDone' not to contain a match for 'ERROR|Traceback'
+├─ expected not  'ERROR|Traceback'
+├─ actual        'Started\nERROR: disk full\nDone'
+├─ match         'ERROR'
+╰─ position      8
 ```
 
 A pattern is given as text or compiled with `re.compile`, which keeps flags such as

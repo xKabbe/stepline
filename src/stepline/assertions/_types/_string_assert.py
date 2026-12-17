@@ -51,7 +51,7 @@ class StringAssert(SizedAssert[str]):
 
     - Blankness: `is_blank`, `is_not_blank`
     - Content: `contains`, `does_not_contain`, `starts_with`, `does_not_start_with`, `ends_with`, `does_not_end_with`
-    - Patterns: `matches`, `does_not_match`, `contains_pattern`
+    - Patterns: `matches`, `does_not_match`, `contains_pattern`, `does_not_contain_pattern`
     - Comparison: `is_equal_to_ignoring_case`, `is_equal_to_ignoring_whitespace`
     - Characters: `is_lower_case`, `is_upper_case`, `is_digits`, `is_alphanumeric`
 
@@ -59,9 +59,10 @@ class StringAssert(SizedAssert[str]):
     generic checks of `ObjectAssert` are available as well.
 
     All checks compare case and whitespace exactly, except the two comparisons that ignore them. `matches` and
-    `does_not_match` need the pattern to match the whole string, `contains_pattern` any part of it. Patterns are given
-    as text or compiled with `re.compile`, which keeps flags such as `re.IGNORECASE`. Invalid arguments, such as an
-    empty prefix or an invalid pattern, raise a `ValueError`, as they are a mistake in the test and not a failed check.
+    `does_not_match` need the pattern to match the whole string, `contains_pattern` and `does_not_contain_pattern` any
+    part of it. Patterns are given as text or compiled with `re.compile`, which keeps flags such as `re.IGNORECASE`.
+    Invalid arguments, such as an empty prefix or an invalid pattern, raise a `ValueError`, as they are a mistake in
+    the test and not a failed check.
 
     Every check returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
 
@@ -334,7 +335,8 @@ class StringAssert(SizedAssert[str]):
         Check that a regular expression does not match the whole string, as with `re.fullmatch`.
 
         A pattern that matches only a part of the string passes, so `\d+` does not match "order-17" and the check
-        passes. A compiled pattern keeps its flags, for example `re.IGNORECASE`.
+        passes. To check that the pattern matches nowhere in the string, use `does_not_contain_pattern`. A compiled
+        pattern keeps its flags, for example `re.IGNORECASE`.
 
         Examples:
             ```python
@@ -387,6 +389,44 @@ class StringAssert(SizedAssert[str]):
 
         if not compiled.search(self._actual):
             self._fail(check="to contain a match for", expected=compiled.pattern)
+        return self
+
+    def does_not_contain_pattern(self, pattern: str | re.Pattern[str]) -> Self:
+        r"""
+        Check that a regular expression matches nowhere in the string, as with `re.search`.
+
+        Unlike `does_not_match`, a match of any part of the string fails. The failure message names the first match
+        and its position, which helps when a long string is shortened in the message. A compiled pattern keeps its
+        flags, for example `re.IGNORECASE`.
+
+        Examples:
+            ```python
+            assert_that(log_output).does_not_contain_pattern(r"ERROR|Traceback")
+            assert_that(response.text).does_not_contain_pattern(re.compile(r"password", re.IGNORECASE))
+            ```
+
+        Args:
+            pattern: The regular expression that must match nowhere, as text or as a compiled pattern.
+
+        Returns:
+            This assertion, so that further checks can be chained.
+
+        Raises:
+            AssertionFailedError: If the pattern matches a part of the string.
+            ValueError: If the pattern is not a valid regular expression.
+        """
+        __tracebackhide__ = True
+
+        compiled = _compile_pattern(pattern)
+        match = compiled.search(self._actual)
+
+        if match is not None:
+            self._fail(
+                check="not to contain a match for",
+                expected=compiled.pattern,
+                negated=True,
+                details={"match": match.group(), "position": match.start()},
+            )
         return self
 
     def is_equal_to_ignoring_case(self, expected: str) -> Self:
