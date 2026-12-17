@@ -13,10 +13,12 @@ body:
       options:
         - "Assertions"
         - "Steps"
-        - "Metadata / spec export"
-        - "Console output / logging"
+        - "Performance"
+        - "Metadata"
+        - "Console"
         - "CLI"
-        - "Documentation"
+        - "Tooling"
+        - "Docs"
         - "Other"
     validations:
       required: true
