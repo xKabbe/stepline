@@ -6,7 +6,8 @@ icon: lucide/type
 
 `assert_that` returns a `StringAssert` for `str` values, for example names, messages, identifiers
 or rendered output. Its checks cover blankness, content, patterns, comparisons that ignore case
-or whitespace, and the kinds of characters:
+or whitespace, and the kinds of characters. Strings that hold a URL can be converted to check
+their parts:
 
 ```python
 assert_that(user.name, description="user name").is_not_blank().has_length_less_than_or_equal_to(50)
@@ -138,6 +139,27 @@ expected 'Hello World' to be lower case
 ├─ position   0
 ╰─ character  'H'
 ```
+
+## URLs
+
+URLs reach a test as strings, so `assert_that` returns a `StringAssert` for them, too. To check
+the parts of a URL, convert it with `as_url()`. It returns a [`UrlAssert`](url_assert.md) with
+checks for the scheme, host, port, path, query and fragment:
+
+```python
+assert_that(link.href).as_url().has_scheme("https").has_host("shop.example.com")
+assert_that(response.headers["Location"], description="redirect").as_url().has_path("/login")
+```
+
+The conversion fails for a string that cannot be a URL, for example because of a space, and names
+the reason:
+
+```text
+expected 'https://example.com/my file' to be a URL
+╰─ reason  'the string contains whitespace'
+```
+
+After `as_url()`, only the URL checks can be chained. Put string checks before the conversion.
 
 !!! note "Invalid arguments"
 
