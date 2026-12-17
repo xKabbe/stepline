@@ -32,6 +32,7 @@ jobs:
           scopes: |
             assertions
             steps
+            performance
             metadata
             console
             cli
