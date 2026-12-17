@@ -55,7 +55,7 @@ Closes #
 
 - [ ] `assertions` – assert_that() and all assertion classes
 - [ ] `steps` – steps, scenarios and step failure behavior
-- [ ] `performance` - time measurement of steps and tests, timing reports and limits
+- [ ] `performance` – time measurement of steps and tests, timing reports and limits
 - [ ] `metadata` – metadata decorators, spec export and test reports
 - [ ] `console` – console output, logging and rendering
 - [ ] `cli` – the stepline command-line tool
