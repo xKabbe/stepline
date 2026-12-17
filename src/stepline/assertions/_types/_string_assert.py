@@ -7,7 +7,7 @@ from typing import Self
 from stepline.assertions._sized_assert import SizedAssert
 
 
-def compile_pattern(pattern: str | re.Pattern[str]) -> re.Pattern[str]:
+def _compile_pattern(pattern: str | re.Pattern[str]) -> re.Pattern[str]:
     """
     Compile a regular expression, or return a compiled one unchanged with its flags.
 
@@ -323,7 +323,7 @@ class StringAssert(SizedAssert[str]):
         """
         __tracebackhide__ = True
 
-        compiled = compile_pattern(pattern)
+        compiled = _compile_pattern(pattern)
 
         if not compiled.fullmatch(self._actual):
             self._fail(check="to match", expected=compiled.pattern)
@@ -353,7 +353,7 @@ class StringAssert(SizedAssert[str]):
         """
         __tracebackhide__ = True
 
-        compiled = compile_pattern(pattern)
+        compiled = _compile_pattern(pattern)
 
         if compiled.fullmatch(self._actual):
             self._fail(check="not to match", expected=compiled.pattern, negated=True)
@@ -383,7 +383,7 @@ class StringAssert(SizedAssert[str]):
         """
         __tracebackhide__ = True
 
-        compiled = compile_pattern(pattern)
+        compiled = _compile_pattern(pattern)
 
         if not compiled.search(self._actual):
             self._fail(check="to contain a match for", expected=compiled.pattern)
@@ -517,15 +517,10 @@ class StringAssert(SizedAssert[str]):
         """
         __tracebackhide__ = True
 
-        check = "to contain only digits"
-
-        if not self._actual:
-            self._fail(check=check)
-
         details = _first_mismatch(self._actual, lambda char: char.isascii() and char.isdigit())
 
-        if details:
-            self._fail(check=check, details=details)
+        if not self._actual or details:
+            self._fail(check="to contain only digits", details=details)
         return self
 
     def is_alphanumeric(self) -> Self:
@@ -549,13 +544,8 @@ class StringAssert(SizedAssert[str]):
         """
         __tracebackhide__ = True
 
-        check = "to contain only letters and digits"
-
-        if not self._actual:
-            self._fail(check=check)
-
         details = _first_mismatch(self._actual, lambda char: char.isalpha() or (char.isascii() and char.isdigit()))
 
-        if details:
-            self._fail(check=check, details=details)
+        if not self._actual or details:
+            self._fail(check="to contain only letters and digits", details=details)
         return self
