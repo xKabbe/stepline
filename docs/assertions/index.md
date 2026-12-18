@@ -54,8 +54,9 @@ mappings also share the [length checks](sized_assert.md), such as `is_empty()` a
 ## Converting to another view
 
 Some values are better checked in another form than their type suggests. A URL, for example,
-reaches a test as a plain `str`, so `assert_that` returns a `StringAssert` for it. Methods
-named `as_…()` convert the value and return the assertion class for that view:
+reaches a test as a plain `str`, so `assert_that` returns a `StringAssert` for it. Conversion
+methods such as `as_url()` or `value_at()` switch the chain to another view of the value and
+return the assertion class for it:
 
 ```python
 assert_that(response.headers["Location"]).as_url().is_relative().has_path("/login")

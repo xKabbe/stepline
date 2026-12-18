@@ -43,15 +43,91 @@ steps that show what a test does, typed assertions that say what went wrong, and
 
 ## Features
 
-|    | Feature                                                                                   |
-|----|-------------------------------------------------------------------------------------------|
-| 👣 | **Steps**: structure tests into named steps, as a context manager or decorator            |
-| 🎯 | **Typed assertions**: fluent `assert_that(...)` with clear failure messages               |
-| 🏷️ | **Test metadata**: decorators for descriptions and issue links, plus a spec export        |
-| 📜 | **Console output**: modern, rich-based logging of steps and results                       |
-| ⏱️  | **Performance**: measure and check how long steps and tests take                          |
-| 🧩 | **pytest plugin**: works out of the box with your existing pytest setup                   |
-| 💻 | **Command-line tool**: inspect your setup and export test documentation from the terminal |
+|    | Feature                                                                                   | Status       |
+|----|-------------------------------------------------------------------------------------------|--------------|
+| 🎯 | **Typed assertions**: fluent `assert_that(...)` with clear failure messages               | ✅ available |
+| 🧩 | **pytest plugin**: works out of the box with your existing pytest setup                   | ✅ available |
+| 💻 | **Command-line tool**: inspect your setup and export test documentation from the terminal | 🚧 partly    |
+| 👣 | **Steps**: structure tests into named steps, as a context manager or decorator            | 🚧 planned   |
+| 🏷️ | **Test metadata**: decorators for descriptions and issue links, plus a spec export        | 🚧 planned   |
+| 📜 | **Console output**: modern, rich-based logging of steps and results                       | 🚧 planned   |
+| ⏱️  | **Performance**: measure and check how long steps and tests take                          | 🚧 planned   |
+
+## At a glance
+
+<details open>
+<summary><b>🎯 Typed assertions</b>: the checks fit the type of the value</summary>
+<br>
+
+`assert_that` picks the assertion class for the type of the value, so your editor only offers checks that make sense:
+
+```python
+from stepline import assert_that
+
+assert_that(order.total).is_close_to(Decimal("19.99"), tolerance=Decimal("0.005"))
+assert_that(user.name).is_not_blank().is_alphanumeric()
+assert_that(response.json()).contains_entries({"status": 200, "name": "Ada"})
+assert_that(invoice.due_date).is_weekday()
+assert_that(response.headers["Location"]).as_url().is_relative().has_path("/login")
+assert_that(lambda: parse("x")).raises(ValueError)
+```
+
+There are assertions for numbers, strings, bytes, collections, mappings, paths, dates, exceptions, callables and URLs.
+
+</details>
+
+<details>
+<summary><b>💬 Readable failure messages</b>: what was expected, what was found, and why it differs</summary>
+<br>
+
+A failed check names the value, says what was expected and shows the difference as a tree:
+
+```text
+expected {'id': 7, 'name': 'Ada', 'status': 500} to contain the entries {'name': 'Ada', 'role': 'admin', 'status': 200}
+├─ expected  {'name': 'Ada', 'role': 'admin', 'status': 200}
+├─ actual    {'name': 'Ada', 'status': 500}
+╰─ missing   ['role']
+```
+
+```text
+expected [1, 2, 4] to contain only [1, 2, 3]
+├─ expected    [1, 2, 3]
+├─ actual      [1, 2, 4]
+├─ missing     [3]
+╰─ unexpected  [4]
+```
+
+The first line stands on its own, so pytest's short test summary already tells you what failed.
+
+</details>
+
+<details>
+<summary><b>🔎 Into nested data</b>: check single values deep inside JSON</summary>
+<br>
+
+`value_at` switches the chain to the value under a key, with all checks of its type. Failure messages name the value by its path:
+
+```python
+assert_that(response.json(), description="response").value_at("items", list).has_length(3)
+```
+
+```text
+response['items']: expected ['apple', 'pear'] to have a length of 3
+├─ expected  3
+╰─ actual    2
+```
+
+</details>
+
+<details>
+<summary><b>🧩 pytest plugin and command-line tool</b>: no setup needed</summary>
+<br>
+
+After installation, pytest picks up the plugin automatically and shows it in the session header. `stepline --version` shows the installed version and your environment. See [Quick check](#quick-check) below.
+
+</details>
+
+More in the [assertions guide](https://xkabbe.github.io/stepline/assertions/).
 
 ## Installation
 
