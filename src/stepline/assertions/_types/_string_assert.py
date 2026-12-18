@@ -3,8 +3,10 @@
 import re
 from collections.abc import Callable
 from typing import Self
+from urllib.parse import urlsplit
 
 from stepline.assertions._sized_assert import SizedAssert
+from stepline.assertions._types._url_assert import UrlAssert
 
 
 def _compile_pattern(pattern: str | re.Pattern[str]) -> re.Pattern[str]:
@@ -54,6 +56,7 @@ class StringAssert(SizedAssert[str]):
     - Patterns: `matches`, `does_not_match`, `contains_pattern`, `does_not_contain_pattern`
     - Comparison: `is_equal_to_ignoring_case`, `is_equal_to_ignoring_whitespace`
     - Characters: `is_lower_case`, `is_upper_case`, `is_digits`, `is_alphanumeric`
+    - Conversion: `as_url`, which returns a `UrlAssert` to check the parts of a URL
 
     The length checks of `SizedAssert`, such as `is_empty` or `has_length`, count characters, not bytes, and all
     generic checks of `ObjectAssert` are available as well.
@@ -589,3 +592,46 @@ class StringAssert(SizedAssert[str]):
         if not self._actual or details:
             self._fail(check="to contain only letters and digits", details=details)
         return self
+
+    def as_url(self) -> UrlAssert:
+        """
+        Check that the string is a URL, and return the URL assertions to check its parts.
+
+        The string is parsed with `urllib.parse.urlsplit`, and no request is sent. Absolute URLs such as
+        `https://example.com/search` and relative ones such as `/search?q=1` are both URLs. The conversion fails for an
+        empty string, a string with whitespace, which a URL must encode as "%20", and a string that `urllib` rejects,
+        such as an unclosed IPv6 address or a port that is not a number from 0 to 65535. The failure message names the
+        reason.
+
+        The returned `UrlAssert` checks the same string and keeps the description, so its failure messages show the
+        URL as it was given. The string checks cannot be chained after the conversion.
+
+        Examples:
+            ```python
+            assert_that("https://google.com:443/search?q=1#top").as_url().has_scheme("https").has_port(443)
+            assert_that(response.headers["Location"], description="redirect").as_url().has_path("/login")
+            ```
+
+        Returns:
+            The URL assertions for the string.
+
+        Raises:
+            AssertionFailedError: If the string is not a URL.
+        """
+        __tracebackhide__ = True
+
+        reason = None
+
+        if not self._actual:
+            reason = "the string is empty"
+        elif any(char.isspace() for char in self._actual):
+            reason = "the string contains whitespace"
+        else:
+            try:
+                _ = urlsplit(self._actual).port
+            except ValueError as error:
+                reason = str(error)
+
+        if reason is not None:
+            self._fail(check="to be a URL", details={"reason": reason})
+        return UrlAssert(self._actual, description=self._description)

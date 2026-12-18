@@ -51,6 +51,25 @@ Every assertion class also has the [generic checks](object_assert.md), such as
 mappings also share the [length checks](sized_assert.md), such as `is_empty()` and
 `has_length()`.
 
+## Converting to another view
+
+Some values are better checked in another form than their type suggests. A URL, for example,
+reaches a test as a plain `str`, so `assert_that` returns a `StringAssert` for it. Methods
+named `as_…()` convert the value and return the assertion class for that view:
+
+```python
+assert_that(response.headers["Location"]).as_url().is_relative().has_path("/login")
+```
+
+| Method                       | Returns                          |
+|------------------------------|----------------------------------|
+| `StringAssert.as_url()`      | [`UrlAssert`](url_assert.md)     |
+
+The conversion is a check of its own: it fails if the value cannot be converted, for example a
+string with a space for `as_url()`. The description is kept, and failure messages still show
+the original value. After the conversion, only the checks of the new view can be chained, so
+put the checks of the original type first.
+
 ## Describing the value
 
 The optional keyword argument `description` names the value. It appears at the start of the failure message,
