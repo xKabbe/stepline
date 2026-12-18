@@ -6,6 +6,7 @@ import pytest
 
 from stepline._core.failure import NotSet
 from stepline.assertions import ObjectAssert, SizedAssert, StringAssert
+from stepline.assertions._types._url_assert import UrlAssert
 from stepline.errors import AssertionFailedError
 
 INVALID_PATTERNS = [
@@ -1022,3 +1023,68 @@ def test_assertion_is_alphanumeric_fails_for_an_empty_string() -> None:
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is False
     assert error_info.value.failure.details == {}
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param("https://google.com:443/search?q=1#top", id="absolute"),
+        pytest.param("/search?q=1", id="relative"),
+        pytest.param("mailto:ada@example.com", id="without-host"),
+        pytest.param("http://[::1]:8080/", id="ipv6"),
+    ],
+)
+def test_conversion_as_url_returns_a_url_assert(actual: str) -> None:
+    """
+    The conversion returns a `UrlAssert` for absolute and relative URLs alike.
+
+    Args:
+        actual: A URL as a string.
+    """
+    assertion = StringAssert(actual).as_url()
+
+    assert type(assertion) is UrlAssert
+
+
+def test_conversion_as_url_keeps_the_string_and_the_description() -> None:
+    """The URL checks show the original string and the description in their failure messages."""
+    actual = "https://example.com"
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        StringAssert(actual, description="order link").as_url().has_scheme("ftp")
+
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.description == "order link"
+
+
+@pytest.mark.parametrize(
+    ("actual", "reason"),
+    [
+        pytest.param("", "the string is empty", id="empty"),
+        pytest.param("https://example.com/my file", "the string contains whitespace", id="space"),
+        pytest.param(" https://example.com", "the string contains whitespace", id="leading-space"),
+        pytest.param("https://example.com\n", "the string contains whitespace", id="line-break"),
+        pytest.param("http://[::1/", "Invalid IPv6 URL", id="unclosed-ipv6-address"),
+        pytest.param("https://example.com:99999", "Port out of range 0-65535", id="port-out-of-range"),
+        pytest.param(
+            "https://example.com:abc", "Port could not be cast to integer value as 'abc'", id="port-not-a-number"
+        ),
+    ],
+)
+def test_conversion_as_url_fails_for_a_string_that_is_not_a_url_and_names_the_reason(actual: str, reason: str) -> None:
+    """
+    The conversion fails for a string that cannot be a URL, and names the reason.
+
+    Args:
+        actual: A string that is not a valid URL.
+        reason: Why it is not a URL.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        StringAssert(actual).as_url()
+
+    assert error_info.value.failure.check == "to be a URL"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.found is NotSet.NOT_SET
+    assert error_info.value.failure.negated is False
+    assert error_info.value.failure.details == {"reason": reason}
