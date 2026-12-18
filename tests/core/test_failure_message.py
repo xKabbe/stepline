@@ -1,7 +1,9 @@
 """Tests for the plain-text message of a failed check."""
 
 import re
+from abc import ABC, abstractmethod
 from collections import deque
+from enum import Enum
 
 import pytest
 
@@ -14,6 +16,25 @@ class Parser:
 
     class ParseError(Exception):
         """An error that the parser raises."""
+
+
+class Shape(ABC):
+    """An abstract class, whose metaclass is `ABCMeta` and not `type`."""
+
+    @abstractmethod
+    def area(self) -> float:
+        """
+        Return the area of the shape.
+
+        Returns:
+            The area.
+        """
+
+
+class Color(Enum):
+    """An enum, whose metaclass is `EnumType` and not `type`."""
+
+    RED = 1
 
 
 def test_message_shows_headline_and_tree_for_a_check_with_an_expected_value() -> None:
@@ -339,3 +360,29 @@ def test_message_keeps_the_repr_of_a_value_that_is_not_an_exception(actual: obje
     failure = Failure(check="to be none", actual=actual)
 
     assert format_failure(failure=failure) == f"expected {actual!r} to be none"
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        pytest.param(int, "int", id="built-in-class"),
+        pytest.param(Parser.ParseError, "Parser.ParseError", id="nested-class"),
+        pytest.param(Shape, "Shape", id="abstract-class"),
+        pytest.param(Color, "Color", id="enum"),
+        pytest.param([ValueError, KeyError], "[ValueError, KeyError]", id="classes-in-a-list"),
+        pytest.param({"id": int}, "{'id': int}", id="class-in-a-dict"),
+    ],
+)
+def test_message_shows_a_class_by_its_name(value: object, shown: str) -> None:
+    """
+    A class appears by its name as written in code, in the headline and the tree, also inside collections.
+
+    Args:
+        value: A class, or a collection that contains classes.
+        shown: How the value appears in the message.
+    """
+    failure = Failure(check="to be equal to", actual=value, expected=value)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [f"expected {shown} to be equal to {shown}", f"├─ expected  {shown}", f"╰─ actual    {shown}"]
+    )
