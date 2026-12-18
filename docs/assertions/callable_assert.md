@@ -41,9 +41,9 @@ original exception stays in the traceback as the context of the failure, so you 
 came from:
 
 ```text
-expected <function <lambda> at 0x…> to raise <class 'KeyError'>
-├─ expected  <class 'KeyError'>
-╰─ actual    <class 'ValueError'>
+expected <function <lambda> at 0x…> to raise KeyError
+├─ expected  KeyError
+╰─ actual    ValueError
 ```
 
 ## Returning normally

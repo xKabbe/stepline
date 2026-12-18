@@ -4,9 +4,29 @@ import reprlib
 
 from stepline._core.failure import Failure, NotSet
 
+
+class _Repr(reprlib.Repr):
+    """A shortened `repr` that shows classes by their name, as they are written in code."""
+
+    def repr1(self, x: object, level: int) -> str:
+        """
+        Return the shortened `repr` of a value, or the qualified name of a class.
+
+        Args:
+            x: The value to show.
+            level: How many more levels of nested values are shown.
+
+        Returns:
+            The text for the value.
+        """
+        if isinstance(x, type):
+            return x.__qualname__
+        return super().repr1(x, level)
+
+
 _LABEL_GAP = 2
 
-_HEADLINE_REPR = reprlib.Repr(
+_HEADLINE_REPR = _Repr(
     maxlevel=2,
     maxstring=40,
     maxother=40,
@@ -17,7 +37,7 @@ _HEADLINE_REPR = reprlib.Repr(
     maxdeque=6,
     maxdict=6,
 )
-_TREE_REPR = reprlib.Repr(
+_TREE_REPR = _Repr(
     maxlevel=6,
     maxstring=1000,
     maxother=1000,

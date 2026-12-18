@@ -101,9 +101,9 @@ def test_message_shows_the_actual_value_in_the_headline_and_the_found_value_in_t
 
     assert format_failure(failure=failure) == "\n".join(
         [
-            "expected 'hello' to be an instance of <class 'int'>",
-            "├─ expected  <class 'int'>",
-            "╰─ actual    <class 'str'>",
+            "expected 'hello' to be an instance of int",
+            "├─ expected  int",
+            "╰─ actual    str",
         ]
     )
 
