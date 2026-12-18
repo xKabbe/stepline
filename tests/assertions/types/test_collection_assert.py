@@ -1,13 +1,23 @@
 """Tests for the assertions for collections."""
 
 from collections import deque
-from collections.abc import Callable, Collection
+from collections.abc import Callable, Collection, Mapping
 
 import pytest
 
 from stepline._core.failure import NotSet
-from stepline.assertions import CollectionAssert, ObjectAssert, SizedAssert
+from stepline.assertions import (
+    BooleanAssert,
+    CollectionAssert,
+    MappingAssert,
+    NumberAssert,
+    ObjectAssert,
+    SizedAssert,
+    StringAssert,
+)
 from stepline.errors import AssertionFailedError
+
+ITEMS = [7, "apple", ["a", "b"], {"name": "pear"}, True, None]
 
 
 def is_positive(number: int) -> bool:
@@ -972,3 +982,207 @@ def test_assertion_is_superset_of_fails_and_names_the_missing_elements(
     assert error_info.value.failure.found is NotSet.NOT_SET
     assert error_info.value.failure.negated is False
     assert error_info.value.failure.details == {"missing": missing}
+
+
+@pytest.mark.parametrize(
+    ("index", "assertion_class"),
+    [
+        pytest.param(0, NumberAssert, id="number"),
+        pytest.param(1, StringAssert, id="string"),
+        pytest.param(2, CollectionAssert, id="list"),
+        pytest.param(3, MappingAssert, id="mapping"),
+        pytest.param(4, BooleanAssert, id="boolean"),
+        pytest.param(5, ObjectAssert, id="none"),
+    ],
+)
+def test_conversion_element_at_returns_the_assertion_for_the_type_of_the_element(
+    index: int, assertion_class: type[ObjectAssert[object]]
+) -> None:
+    """
+    The conversion returns the assertion class that `assert_that` would choose for the element, also with `object`.
+
+    Args:
+        index: An index of the list.
+        assertion_class: The assertion class for the type of its element.
+    """
+    assertion = CollectionAssert(ITEMS).element_at(index, object)
+
+    assert type(assertion) is assertion_class
+
+
+@pytest.mark.parametrize(
+    ("actual", "index", "element"),
+    [
+        pytest.param(["a", "b", "c"], 0, "a", id="first"),
+        pytest.param(["a", "b", "c"], 2, "c", id="last"),
+        pytest.param(["a", "b", "c"], -1, "c", id="last-from-the-end"),
+        pytest.param(["a", "b", "c"], -3, "a", id="first-from-the-end"),
+        pytest.param(("a", "b"), 1, "b", id="tuple"),
+        pytest.param(deque(["a", "b"]), 1, "b", id="deque"),
+        pytest.param(range(10, 13), 1, 11, id="range"),
+    ],
+)
+def test_conversion_element_at_picks_the_element_at_the_index(
+    actual: Collection[object], index: int, element: object
+) -> None:
+    """
+    The conversion picks the element at the index of any sequence, counted from zero or from the end if negative.
+
+    Args:
+        actual: A sequence.
+        index: An index inside it.
+        element: The element at that index.
+    """
+    CollectionAssert(actual).element_at(index, object).is_equal_to(element)
+
+
+def test_conversion_element_at_runs_the_following_checks_on_the_element() -> None:
+    """After the conversion, the chain checks the element and offers the checks of its type."""
+    CollectionAssert(ITEMS).element_at(2, list).has_length(2).contains("a")
+
+
+@pytest.mark.parametrize(
+    ("description", "index", "path"),
+    [
+        pytest.param("items", 0, "items[0]", id="with-description"),
+        pytest.param(None, 0, "[0]", id="without-description"),
+        pytest.param("items", -1, "items[-1]", id="negative-index"),
+    ],
+)
+def test_conversion_element_at_describes_the_element_by_its_path(
+    description: str | None, index: int, path: str
+) -> None:
+    """
+    A failed check on the element names it by its path, with the index as given, also a negative one.
+
+    Args:
+        description: The description of the collection, or `None`.
+        index: The index of the element.
+        path: The description of the element.
+    """
+    actual = ["apple", "pear"]
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        CollectionAssert(actual, description=description).element_at(index, object).is_none()
+
+    assert error_info.value.failure.actual is actual[index]
+    assert error_info.value.failure.description == path
+
+
+def test_conversion_element_at_builds_the_path_after_value_at() -> None:
+    """After `value_at`, the path of the element continues the path of the value."""
+    response = {"items": ["apple", "pear"]}
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(response, description="response").value_at("items", list).element_at(0, str).is_equal_to("kiwi")
+
+    assert error_info.value.failure.actual == "apple"
+    assert error_info.value.failure.description == "response['items'][0]"
+
+
+@pytest.mark.parametrize(
+    ("actual", "index", "length"),
+    [
+        pytest.param(["apple", "pear"], 2, 2, id="right-after-the-end"),
+        pytest.param(["apple", "pear"], 5, 2, id="far-after-the-end"),
+        pytest.param(["apple", "pear"], -3, 2, id="before-the-start"),
+        pytest.param([], 0, 0, id="empty"),
+    ],
+)
+def test_conversion_element_at_fails_for_an_index_outside_and_names_the_length(
+    actual: list[str], index: int, length: int
+) -> None:
+    """
+    An index outside the sequence fails, also a negative one, and names the length instead of repeating the elements.
+
+    Args:
+        actual: The checked sequence.
+        index: An index outside it.
+        length: The length of the sequence.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        CollectionAssert(actual, description="items").element_at(index, object)
+
+    assert error_info.value.failure.check == f"to have an element at index {index}"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected is NotSet.NOT_SET
+    assert error_info.value.failure.found is NotSet.NOT_SET
+    assert error_info.value.failure.negated is False
+    assert error_info.value.failure.details == {"length": length}
+    assert error_info.value.failure.description == "items"
+
+
+@pytest.mark.parametrize(
+    ("index", "expected_type", "assertion_class"),
+    [
+        pytest.param(0, int, NumberAssert, id="number"),
+        pytest.param(1, str, StringAssert, id="string"),
+        pytest.param(2, list, CollectionAssert, id="list"),
+        pytest.param(3, dict, MappingAssert, id="dict"),
+        pytest.param(3, Mapping, MappingAssert, id="abstract-type"),
+        pytest.param(4, int, BooleanAssert, id="subclass-gets-its-own-assertion"),
+    ],
+)
+def test_conversion_element_at_passes_for_an_element_of_the_expected_type(
+    index: int, expected_type: type[object], assertion_class: type[ObjectAssert[object]]
+) -> None:
+    """
+    An element of the expected type or a subclass passes, and the assertion still follows the element.
+
+    Args:
+        index: An index of the list.
+        expected_type: The type of its element, or a base class of it.
+        assertion_class: The assertion class for the type of the element itself.
+    """
+    assertion = CollectionAssert(ITEMS).element_at(index, expected_type)
+
+    assert type(assertion) is assertion_class
+
+
+@pytest.mark.parametrize(
+    ("index", "expected_type", "found"),
+    [
+        pytest.param(0, str, int, id="number-instead-of-string"),
+        pytest.param(2, dict, list, id="list-instead-of-mapping"),
+        pytest.param(5, str, type(None), id="none"),
+    ],
+)
+def test_conversion_element_at_fails_for_an_element_of_another_type(
+    index: int, expected_type: type[object], found: type[object]
+) -> None:
+    """
+    An element of another type fails as with `is_instance_of`, named by its path.
+
+    Args:
+        index: An index of the list.
+        expected_type: A type that the element does not have.
+        found: The type of the element.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        CollectionAssert(ITEMS, description="items").element_at(index, expected_type)
+
+    assert error_info.value.failure.check == "to be an instance of"
+    assert error_info.value.failure.actual is ITEMS[index]
+    assert error_info.value.failure.expected is expected_type
+    assert error_info.value.failure.found is found
+    assert error_info.value.failure.negated is False
+    assert error_info.value.failure.description == f"items[{index}]"
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param({"apple", "pear"}, id="set"),
+        pytest.param(frozenset({"apple"}), id="frozenset"),
+        pytest.param({"apple": 1}.keys(), id="dict-keys"),
+    ],
+)
+def test_conversion_element_at_rejects_a_collection_without_indexes(actual: Collection[str]) -> None:
+    """
+    Only a sequence has indexes, so a set or another collection without them is a mistake in the test.
+
+    Args:
+        actual: A collection that is not a sequence.
+    """
+    with pytest.raises(ValueError, match="collection must be a sequence, because only a sequence has indexes"):
+        CollectionAssert(actual).element_at(0, object)

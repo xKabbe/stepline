@@ -6,7 +6,7 @@ icon: lucide/brackets
 
 `assert_that` returns a `CollectionAssert` for lists, tuples, sets, deques and other collections.
 Its checks cover membership, the exact content, the order, conditions on the elements and
-subsets:
+subsets, and `element_at` switches to the element at an index to check it further:
 
 ```python
 assert_that(user.roles, description="roles").contains("admin").does_not_contain("guest")
@@ -92,6 +92,36 @@ assert_that(user.permissions).is_subset_of(role.permissions)
 assert_that(role.permissions).is_superset_of(required_permissions)
 ```
 
+## Elements at an index
+
+`element_at` checks that a sequence has an element of the given type at an index, and returns
+the assertions for that element. The chain then checks the element with all checks of its type:
+
+```python
+assert_that(response.json()["items"]).element_at(0, dict).contains_entry("name", "apple")
+assert_that(order.lines).element_at(-1, OrderLine).satisfies(lambda line: line.quantity > 0)
+```
+
+Indexes count from zero, and negative indexes count from the end as in Python, so `-1` is the
+last element. The type works as for [`value_at`](mapping_assert.md#values-under-a-key): it tells
+your editor which checks the element offers and is checked with `isinstance`. Use `object` for
+an element of any type.
+
+The element is named by its path, also after `value_at`. An index outside the sequence fails and
+names the length, without repeating the elements:
+
+```python
+assert_that(response.json(), description="response").value_at("items", list).element_at(5, str)
+```
+
+```text
+response['items']: expected ['apple', 'pear'] to have an element at index 5
+╰─ length  2
+```
+
+Only sequences have indexes. Sets and other collections without an order, such as the keys of a
+dictionary, raise a `ValueError`.
+
 ## Failure messages
 
 A failed check names the elements that caused it, below the comparison of the whole collection:
@@ -109,9 +139,9 @@ occurrence.
 
 !!! note "Invalid arguments"
 
-    `contains_all_of`, `contains_any_of` and `contains_none_of` without any value, and the order
-    checks on a set, raise a `ValueError` instead of failing the check. They are a mistake in the
-    test, not in the tested code.
+    `contains_all_of`, `contains_any_of` and `contains_none_of` without any value, the order
+    checks on a set and `element_at` on a collection that is not a sequence raise a `ValueError`
+    instead of failing the check. They are a mistake in the test, not in the tested code.
 
 <div class="api-reference" markdown>
 

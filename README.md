@@ -117,6 +117,12 @@ response['items']: expected ['apple', 'pear'] to have a length of 3
 ╰─ actual    2
 ```
 
+`element_at` does the same for the position in a list, also from the end with negative indexes:
+
+```python
+assert_that(response.json(), description="response").value_at("items", list).element_at(-1, str).is_equal_to("pear")
+```
+
 </details>
 
 <details>

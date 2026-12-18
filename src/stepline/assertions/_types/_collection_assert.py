@@ -1,11 +1,26 @@
 """Assertions for collections."""
 
 import contextlib
-from collections.abc import Callable, Collection, Iterable, Mapping, Set
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence, Set
+from datetime import date
+from decimal import Decimal
+from fractions import Fraction
 from itertools import pairwise
-from typing import Any, Self
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self, overload
 
+from stepline.assertions._object_assert import ObjectAssert
 from stepline.assertions._sized_assert import SizedAssert
+
+if TYPE_CHECKING:
+    from stepline.assertions._types._boolean_assert import BooleanAssert
+    from stepline.assertions._types._bytes_assert import BytesAssert
+    from stepline.assertions._types._date_assert import DateAssert
+    from stepline.assertions._types._exception_assert import ExceptionAssert
+    from stepline.assertions._types._mapping_assert import MappingAssert
+    from stepline.assertions._types._number_assert import NumberAssert
+    from stepline.assertions._types._path_assert import PathAssert
+    from stepline.assertions._types._string_assert import StringAssert
 
 _NO_VALUES = "at least one value must be given"
 
@@ -86,6 +101,7 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
     - Order: `is_sorted`, `is_sorted_descending`
     - Elements: `all_satisfy`, `any_satisfy`, `none_satisfy`, `has_no_duplicates`
     - Subsets: `is_subset_of`, `is_superset_of`
+    - Conversion: `element_at`, which returns the assertions for the element at an index
 
     The length checks of `SizedAssert`, such as `is_empty` or `has_length`, and all generic checks of `ObjectAssert`
     are available as well.
@@ -93,8 +109,9 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
     Elements are compared with `==`, so they do not need to be hashable, and lists of dictionaries work like lists of
     numbers. The exact-content checks differ in what they count: `contains_only` ignores duplicates and order,
     `contains_exactly_in_any_order` counts duplicates but ignores order, and `contains_exactly` counts both. Checks
-    that rely on the order reject sets with a `ValueError`, because the order of a set cannot be relied on. Failure
-    messages name the elements that caused the failure, such as the missing or the unexpected ones.
+    that rely on the order reject sets with a `ValueError`, because the order of a set cannot be relied on, and
+    `element_at` rejects every collection that is not a sequence. Failure messages name the elements that caused the
+    failure, such as the missing or the unexpected ones.
 
     Every check returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
 
@@ -103,6 +120,7 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         assert_that(user.roles, description="roles").contains("admin").does_not_contain("guest")
         assert_that(steps.names).contains_exactly("login", "search", "checkout")
         assert_that(order.prices).all_satisfy(lambda price: price > 0, label="a positive price")
+        assert_that(response.json()["items"]).element_at(0, dict).contains_entry("name", "apple")
         ```
     """
 
@@ -618,3 +636,109 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         if missing:
             self._fail(check="to be a superset of", expected=other, details={"missing": missing})
         return self
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[bool]) -> BooleanAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at[N: int | float | Decimal | Fraction](
+        self, index: int, expected_type: type[N]
+    ) -> NumberAssert[N]: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[str]) -> StringAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[bytes | bytearray]) -> BytesAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[Mapping[Any, Any]]) -> MappingAssert[Any, Any]: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[Collection[Any]]) -> CollectionAssert[Any]: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[Path]) -> PathAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[date]) -> DateAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at(self, index: int, expected_type: type[BaseException]) -> ExceptionAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def element_at[T](self, index: int, expected_type: type[T]) -> ObjectAssert[T]: ...
+
+    def element_at(self, index: int, expected_type: type) -> ObjectAssert[Any]:
+        """
+        Check that the sequence has an element of the given type at the index, and return the assertions for it.
+
+        The element gets the assertion class that `assert_that` would choose for it, so all checks of its type are
+        available: `NumberAssert` for a number, `MappingAssert` for a dictionary and so on. After the conversion, the
+        chain checks the element and not the collection, so checks on the collection come first.
+
+        Indexes count from zero, and negative indexes count from the end as in Python, so `-1` is the last element. An
+        index outside the sequence fails, and the failure message names the length.
+
+        The expected type tells type checkers which checks the element offers. The element is checked with
+        `isinstance` first, so the type must be a class such as `int`, `str`, `dict` or `list`, not a generic alias
+        such as `list[str]`. Use `object` for an element of any type. The assertion class still follows the element
+        itself, so `True` gets a `BooleanAssert` even if `int` was given.
+
+        The element is named by its path in failure messages, built on the description of the collection, for
+        example `response['items'][0]` after `value_at("items", list)`. Without a description, the path is `[0]`.
+
+        Examples:
+            ```python
+            assert_that(response.json()["items"]).element_at(0, dict).contains_entry("name", "apple")
+            assert_that(order.lines).element_at(-1, OrderLine).satisfies(lambda line: line.quantity > 0)
+            assert_that(response.json(), description="response").value_at("items", list).element_at(0, str)
+            ```
+
+        Args:
+            index: The position of the element, counted from zero, or from the end if negative.
+            expected_type: The type that the element must have, or `object` for an element of any type.
+
+        Returns:
+            The assertions for the element, of the class that fits its type.
+
+        Raises:
+            AssertionFailedError: If the index is outside the sequence, or the element is not of the expected type.
+            ValueError: If the collection is not a sequence, such as a set, because only a sequence has indexes.
+        """
+        __tracebackhide__ = True
+
+        from stepline.assertions._assert_that import assert_that
+
+        if not isinstance(self._actual, Sequence):
+            raise ValueError("collection must be a sequence, because only a sequence has indexes")
+
+        length = len(self._actual)
+        if not -length <= index < length:
+            self._fail(check=f"to have an element at index {index}", details={"length": length})
+
+        element = self._actual[index]
+        path = f"{self._description or ''}[{index!r}]"
+
+        ObjectAssert(element, description=path).is_instance_of(expected_type)
+        return assert_that(element, description=path)
