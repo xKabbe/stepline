@@ -88,8 +88,10 @@ flowchart LR
     - the **pytest plugin**, which registers itself and shows a `stepline` line in the
       test session header;
     - the **command-line tool** with `stepline --version`;
-    - **typed assertions** with [`assert_that`](assertions/index.md), the generic checks and
-      readable failure messages. They come with the upcoming release 0.1.0.
+    - **typed assertions** with [`assert_that`](assertions/index.md): generic checks and
+      checks for numbers, strings, bytes, collections, mappings, paths, dates, exceptions,
+      callables and URLs, with readable failure messages. Booleans and numbers came with
+      release 0.1.0, the others follow with the next release.
 
     Steps, metadata and the rest follow in the next releases. See the [changelog] for what
     changed in each version.

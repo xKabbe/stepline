@@ -1,9 +1,24 @@
 """Assertions for mappings."""
 
-from collections.abc import Mapping
-from typing import Self
+from collections.abc import Collection, Mapping
+from datetime import date
+from decimal import Decimal
+from fractions import Fraction
+from pathlib import Path
+from typing import TYPE_CHECKING, Any, Self, overload
 
+from stepline.assertions._object_assert import ObjectAssert
 from stepline.assertions._sized_assert import SizedAssert
+
+if TYPE_CHECKING:
+    from stepline.assertions._types._boolean_assert import BooleanAssert
+    from stepline.assertions._types._bytes_assert import BytesAssert
+    from stepline.assertions._types._collection_assert import CollectionAssert
+    from stepline.assertions._types._date_assert import DateAssert
+    from stepline.assertions._types._exception_assert import ExceptionAssert
+    from stepline.assertions._types._number_assert import NumberAssert
+    from stepline.assertions._types._path_assert import PathAssert
+    from stepline.assertions._types._string_assert import StringAssert
 
 
 class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
@@ -18,14 +33,16 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
     - Keys: `contains_key`, `does_not_contain_key`, `contains_keys`, `contains_only_keys`
     - Values: `contains_value`, `does_not_contain_value`
     - Entries: `contains_entry`, `does_not_contain_entry`, `contains_entries`
+    - Conversion: `value_at`, which returns the assertions for the value under a key
 
     The length checks of `SizedAssert`, such as `is_empty` or `has_length`, count the keys, and all generic checks of
     `ObjectAssert` are available as well.
 
     Keys are looked up with `in`, so a mapping with its own lookup, such as case-insensitive headers, works as
     expected. Values are compared with `==`. `contains_entries` checks the given entries and ignores all others, which
-    makes it the typical check for API responses. A nested mapping must be equal as a whole. Failure messages compare
-    the expected keys or entries with the ones that the mapping has, and name the missing keys.
+    makes it the typical check for API responses. A nested mapping must be equal as a whole. To check single values
+    inside it, use `value_at` with the type of the value, which switches the chain to the value under a key. Failure
+    messages compare the expected keys or entries with the ones that the mapping has, and name the missing keys.
 
     Every check returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
 
@@ -36,6 +53,7 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
         )
         assert_that(response.json()).contains_entries({"status": "ok", "count": 3})
         assert_that(response.headers).contains_entry("content-type", "application/json")
+        assert_that(response.json(), description="response").value_at("user", dict).contains_entry("name", "Ada")
         ```
     """
 
@@ -326,3 +344,102 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
                 details={"missing": missing} if missing else None,
             )
         return self
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[bool]) -> BooleanAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at[N: int | float | Decimal | Fraction](self, key: object, expected_type: type[N]) -> NumberAssert[N]: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[str]) -> StringAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[bytes | bytearray]) -> BytesAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[Mapping[Any, Any]]) -> MappingAssert[Any, Any]: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[Collection[Any]]) -> CollectionAssert[Any]: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[Path]) -> PathAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[date]) -> DateAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at(self, key: object, expected_type: type[BaseException]) -> ExceptionAssert: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
+    def value_at[T](self, key: object, expected_type: type[T]) -> ObjectAssert[T]: ...
+
+    def value_at(self, key: object, expected_type: type) -> ObjectAssert[Any]:
+        """
+        Check that the mapping has the key with a value of the given type, and return the assertions for the value.
+
+        The value gets the assertion class that `assert_that` would choose for it, so all checks of its type are
+        available: `NumberAssert` for a number, `StringAssert` for a string, `MappingAssert` for a nested mapping and so
+        on. After the conversion, the chain checks the value and not the mapping, so checks on the mapping come first.
+
+        The expected type tells type checkers which checks the value offers, as they only know the value type of the
+        mapping, which is often `Any` for JSON. The value is checked with `isinstance` first, so the type must be a
+        class such as `int`, `str`, `dict` or `list`, not a generic alias such as `list[str]`. Use `object` for a value
+        of any type, for example one that must be `None`. The assertion class still follows the value itself, so `True`
+        gets a `BooleanAssert` even if `int` was given.
+
+        The value is named by its path in failure messages, built on the description of the mapping, for example
+        `response['user']` for the key "user" of a mapping described as "response". Without a description, the path is
+        `['user']`. Conversions can be chained into nested mappings, and a missing key in the middle is reported by the
+        mapping it is missing from, named by its path.
+
+        Examples:
+            ```python
+            assert_that(response.json()).value_at("status", int).is_equal_to(200)
+            assert_that(response.json()).value_at("items", list).has_length(3).contains("apple")
+            assert_that(response.json(), description="response").value_at("user", dict).contains_entry("name", "Ada")
+            assert_that(response.json()).value_at("deleted_at", object).is_none()
+            ```
+
+        Args:
+            key: The key whose value is checked.
+            expected_type: The type that the value must have, or `object` for a value of any type.
+
+        Returns:
+            The assertions for the value, of the class that fits its type.
+
+        Raises:
+            AssertionFailedError: If the mapping does not have the key, or the value is not of the expected type.
+        """
+        __tracebackhide__ = True
+
+        from stepline.assertions._assert_that import assert_that
+
+        self.contains_key(key)
+
+        value = self._actual.get(key)
+        path = f"{self._description or ''}[{key!r}]"
+
+        ObjectAssert(value, description=path).is_instance_of(expected_type)
+        return assert_that(value, description=path)

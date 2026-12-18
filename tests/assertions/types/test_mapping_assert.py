@@ -5,8 +5,25 @@ from collections.abc import Iterator, Mapping
 import pytest
 
 from stepline._core.failure import NotSet
-from stepline.assertions import MappingAssert, ObjectAssert, SizedAssert
+from stepline.assertions import (
+    BooleanAssert,
+    CollectionAssert,
+    MappingAssert,
+    NumberAssert,
+    ObjectAssert,
+    SizedAssert,
+    StringAssert,
+)
 from stepline.errors import AssertionFailedError
+
+RESPONSE = {
+    "status": 200,
+    "name": "Ada",
+    "items": ["apple", "pear"],
+    "user": {"name": "Ada", "address": {"city": "Berlin"}},
+    "active": True,
+    "deleted_at": None,
+}
 
 
 class Headers(Mapping[str, str]):
@@ -56,6 +73,9 @@ class Headers(Mapping[str, str]):
             The number of headers.
         """
         return len(self._entries)
+
+
+# region others
 
 
 def test_assert_class_is_an_object_assert() -> None:
@@ -619,3 +639,160 @@ def test_assertion_contains_entries_rejects_no_entries() -> None:
     """Without entries, the check would always pass, so it is a mistake in the test."""
     with pytest.raises(ValueError, match="at least one entry must be given"):
         MappingAssert({"id": 7}).contains_entries({})
+
+
+# endregion
+
+
+@pytest.mark.parametrize(
+    ("key", "assertion_class"),
+    [
+        pytest.param("status", NumberAssert, id="number"),
+        pytest.param("name", StringAssert, id="string"),
+        pytest.param("items", CollectionAssert, id="list"),
+        pytest.param("user", MappingAssert, id="mapping"),
+        pytest.param("active", BooleanAssert, id="boolean"),
+        pytest.param("deleted_at", ObjectAssert, id="none"),
+    ],
+)
+def test_conversion_value_at_returns_the_assertion_for_the_type_of_the_value(
+    key: str, assertion_class: type[ObjectAssert[object]]
+) -> None:
+    """
+    The conversion returns the assertion class that `assert_that` would choose for the value, also with `object`.
+
+    Args:
+        key: A key of the mapping.
+        assertion_class: The assertion class for the type of its value.
+    """
+    assertion = MappingAssert(RESPONSE).value_at(key, object)
+
+    assert type(assertion) is assertion_class
+
+
+def test_conversion_value_at_runs_the_following_checks_on_the_value() -> None:
+    """After the conversion, the chain checks the value and offers the checks of its type."""
+    MappingAssert(RESPONSE).value_at("items", list).has_length(2).contains("apple")
+
+
+@pytest.mark.parametrize(
+    ("description", "key", "path"),
+    [
+        pytest.param("response", "status", "response['status']", id="with-description"),
+        pytest.param(None, "status", "['status']", id="without-description"),
+        pytest.param("scores", 3, "scores[3]", id="number-as-key"),
+    ],
+)
+def test_conversion_value_at_describes_the_value_by_its_path(description: str | None, key: object, path: str) -> None:
+    """
+    A failed check on the value names it by its path, built on the description of the mapping if there is one.
+
+    Args:
+        description: The description of the mapping, or `None`.
+        key: The key of the value, shown with its `repr`.
+        path: The description of the value.
+    """
+    actual = {"status": 200, 3: 0.5}
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(actual, description=description).value_at(key, object).is_none()
+
+    assert error_info.value.failure.actual is actual.get(key)
+    assert error_info.value.failure.description == path
+
+
+def test_conversion_value_at_builds_the_path_through_nested_mappings() -> None:
+    """Chained conversions add one key after the other to the path."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        (
+            MappingAssert(RESPONSE, description="response")
+            .value_at("user", dict)
+            .value_at("address", dict)
+            .value_at("city", str)
+            .is_equal_to("Paris")
+        )
+
+    assert error_info.value.failure.actual == "Berlin"
+    assert error_info.value.failure.description == "response['user']['address']['city']"
+
+
+def test_conversion_value_at_fails_for_a_missing_key_and_shows_the_keys() -> None:
+    """A missing key fails as with `contains_key`, with the keys of the mapping and its own description."""
+    actual = {"status": 200, "name": "Ada"}
+
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(actual, description="response").value_at("id", object)
+
+    assert error_info.value.failure.check == "to contain the key"
+    assert error_info.value.failure.actual is actual
+    assert error_info.value.failure.expected == "id"
+    assert error_info.value.failure.found == ["status", "name"]
+    assert error_info.value.failure.negated is False
+    assert error_info.value.failure.description == "response"
+
+
+def test_conversion_value_at_names_the_path_of_a_missing_key_in_a_nested_mapping() -> None:
+    """A key missing in a nested mapping is reported by the mapping it is missing from, named by its path."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(RESPONSE, description="response").value_at("user", dict).value_at("email", object)
+
+    assert error_info.value.failure.check == "to contain the key"
+    assert error_info.value.failure.found == ["name", "address"]
+    assert error_info.value.failure.description == "response['user']"
+
+
+@pytest.mark.parametrize(
+    ("key", "expected_type", "assertion_class"),
+    [
+        pytest.param("status", int, NumberAssert, id="number"),
+        pytest.param("name", str, StringAssert, id="string"),
+        pytest.param("items", list, CollectionAssert, id="list"),
+        pytest.param("user", dict, MappingAssert, id="dict"),
+        pytest.param("user", Mapping, MappingAssert, id="abstract-type"),
+        pytest.param("active", int, BooleanAssert, id="subclass-gets-its-own-assertion"),
+    ],
+)
+def test_conversion_value_at_passes_for_a_value_of_the_expected_type(
+    key: str, expected_type: type[object], assertion_class: type[ObjectAssert[object]]
+) -> None:
+    """
+    With an expected type, a value of that type or a subclass passes, and the assertion still follows the value.
+
+    Args:
+        key: A key of the mapping.
+        expected_type: The type of its value, or a base class of it.
+        assertion_class: The assertion class for the type of the value itself.
+    """
+    assertion = MappingAssert(RESPONSE).value_at(key, expected_type)
+
+    assert type(assertion) is assertion_class
+
+
+@pytest.mark.parametrize(
+    ("key", "expected_type", "found"),
+    [
+        pytest.param("status", str, int, id="number-instead-of-string"),
+        pytest.param("items", dict, list, id="list-instead-of-mapping"),
+        pytest.param("deleted_at", str, type(None), id="none"),
+    ],
+)
+def test_conversion_value_at_fails_for_a_value_of_another_type(
+    key: str, expected_type: type[object], found: type
+) -> None:
+    """
+    With an expected type, a value of another type fails as with `is_instance_of`, named by its path.
+
+    Args:
+        key: A key of the mapping.
+        expected_type: A type that the value does not have.
+        found: The type of the value.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(RESPONSE, description="response").value_at(key, expected_type)
+
+    assert error_info.value.failure.check == "to be an instance of"
+    assert error_info.value.failure.actual is RESPONSE[key]
+    assert error_info.value.failure.expected is expected_type
+    assert error_info.value.failure.found is found
+    assert error_info.value.failure.negated is False
+    assert error_info.value.failure.description == f"response[{key!r}]"
