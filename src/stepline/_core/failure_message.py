@@ -30,6 +30,19 @@ _TREE_REPR = reprlib.Repr(
 )
 
 
+def _headline_value(value: object) -> str:
+    """
+    Return how a value appears in the headline: an exception by its type, anything else by its shortened `repr`.
+
+    Args:
+        value: The value to show.
+
+    Returns:
+        The text for the headline.
+    """
+    return type(value).__qualname__ if isinstance(value, BaseException) else _HEADLINE_REPR.repr(value)
+
+
 def format_failure(failure: Failure) -> str:
     """
     Build the message for a failed check.
@@ -73,12 +86,7 @@ def format_failure(failure: Failure) -> str:
         The message, with the tree only if the check has an expected value or details.
     """
     prefix = f"{failure.description}: " if failure.description else ""
-    actual_value = (
-        type(failure.actual).__qualname__
-        if isinstance(failure.actual, BaseException)
-        else _HEADLINE_REPR.repr(failure.actual)
-    )
-    headline = f"{prefix}expected {actual_value} {failure.check}"
+    headline = f"{prefix}expected {_headline_value(failure.actual)} {failure.check}"
 
     rows = []
     if failure.expected is not NotSet.NOT_SET:
