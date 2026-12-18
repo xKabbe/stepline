@@ -12,6 +12,7 @@ from stepline.assertions._types._mapping_assert import MappingAssert
 from stepline.assertions._types._number_assert import NumberAssert
 from stepline.assertions._types._path_assert import PathAssert
 from stepline.assertions._types._string_assert import StringAssert
+from stepline.assertions._types._url_assert import UrlAssert
 
 __all__ = [
     "BooleanAssert",
@@ -26,4 +27,5 @@ __all__ = [
     "PathAssert",
     "SizedAssert",
     "StringAssert",
+    "UrlAssert",
 ]
