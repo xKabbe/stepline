@@ -1,12 +1,40 @@
 """Tests for the plain-text message of a failed check."""
 
 import re
+from abc import ABC, abstractmethod
 from collections import deque
+from enum import Enum
 
 import pytest
 
 from stepline._core.failure import Failure
 from stepline._core.failure_message import format_failure
+
+
+class Parser:
+    """A class with an exception of its own, to show nested names in the headline."""
+
+    class ParseError(Exception):
+        """An error that the parser raises."""
+
+
+class Shape(ABC):
+    """An abstract class, whose metaclass is `ABCMeta` and not `type`."""
+
+    @abstractmethod
+    def area(self) -> float:
+        """
+        Return the area of the shape.
+
+        Returns:
+            The area.
+        """
+
+
+class Color(Enum):
+    """An enum, whose metaclass is `EnumType` and not `type`."""
+
+    RED = 1
 
 
 def test_message_shows_headline_and_tree_for_a_check_with_an_expected_value() -> None:
@@ -94,9 +122,9 @@ def test_message_shows_the_actual_value_in_the_headline_and_the_found_value_in_t
 
     assert format_failure(failure=failure) == "\n".join(
         [
-            "expected 'hello' to be an instance of <class 'int'>",
-            "├─ expected  <class 'int'>",
-            "╰─ actual    <class 'str'>",
+            "expected 'hello' to be an instance of int",
+            "├─ expected  int",
+            "╰─ actual    str",
         ]
     )
 
@@ -266,4 +294,95 @@ def test_message_shortens_very_large_values_in_the_details() -> None:
 
     assert format_failure(failure=failure) == "\n".join(
         ["expected ['a'] not to have duplicates", f"╰─ duplicates  [{', '.join([str(i) for i in range(50)])}, ...]"]
+    )
+
+
+@pytest.mark.parametrize(
+    ("actual", "headline"),
+    [
+        pytest.param(ValueError("invalid config: broken.json"), "expected ValueError to be none", id="exception"),
+        pytest.param(
+            ExceptionGroup("errors", [ValueError("a"), KeyError("b")]),
+            "expected ExceptionGroup to be none",
+            id="exception-group",
+        ),
+        pytest.param(KeyboardInterrupt(), "expected KeyboardInterrupt to be none", id="base-exception"),
+    ],
+)
+def test_message_shows_an_exception_by_its_type_in_the_headline(actual: BaseException, headline: str) -> None:
+    """
+    The headline names an exception by its type instead of a shortened `repr` that cuts it in the middle.
+
+    Args:
+        actual: An exception as the checked value.
+        headline: The expected headline.
+    """
+    failure = Failure(check="to be none", actual=actual)
+
+    assert format_failure(failure=failure) == headline
+
+
+def test_message_shows_a_nested_class_by_its_qualified_name_in_the_headline() -> None:
+    """An exception defined inside a class appears with the name of the class, as `__qualname__` gives it."""
+    failure = Failure(check="to be none", actual=Parser.ParseError("unexpected end of input"))
+
+    assert format_failure(failure=failure) == "expected Parser.ParseError to be none"
+
+
+def test_message_shows_an_exception_by_its_repr_in_the_tree() -> None:
+    """Only the headline names the exception by its type, the tree keeps its full `repr` as `expected` or `found`."""
+    error = ValueError("invalid config: broken.json")
+    failure = Failure(check="to have the message", actual=error, expected="invalid config", found=error)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [
+            "expected ValueError to have the message 'invalid config'",
+            "├─ expected  'invalid config'",
+            "╰─ actual    ValueError('invalid config: broken.json')",
+        ]
+    )
+
+
+@pytest.mark.parametrize(
+    "actual",
+    [
+        pytest.param("ValueError", id="string-with-the-name-of-an-exception"),
+        pytest.param([ValueError("a")], id="list-of-exceptions"),
+    ],
+)
+def test_message_keeps_the_repr_of_a_value_that_is_not_an_exception(actual: object) -> None:
+    """
+    A value that is not an exception keeps its shortened `repr`, also a string with the name of one or a list of them.
+
+    Args:
+        actual: A value that is not an exception itself.
+    """
+    failure = Failure(check="to be none", actual=actual)
+
+    assert format_failure(failure=failure) == f"expected {actual!r} to be none"
+
+
+@pytest.mark.parametrize(
+    ("value", "shown"),
+    [
+        pytest.param(int, "int", id="built-in-class"),
+        pytest.param(Parser.ParseError, "Parser.ParseError", id="nested-class"),
+        pytest.param(Shape, "Shape", id="abstract-class"),
+        pytest.param(Color, "Color", id="enum"),
+        pytest.param([ValueError, KeyError], "[ValueError, KeyError]", id="classes-in-a-list"),
+        pytest.param({"id": int}, "{'id': int}", id="class-in-a-dict"),
+    ],
+)
+def test_message_shows_a_class_by_its_name(value: object, shown: str) -> None:
+    """
+    A class appears by its name as written in code, in the headline and the tree, also inside collections.
+
+    Args:
+        value: A class, or a collection that contains classes.
+        shown: How the value appears in the message.
+    """
+    failure = Failure(check="to be equal to", actual=value, expected=value)
+
+    assert format_failure(failure=failure) == "\n".join(
+        [f"expected {shown} to be equal to {shown}", f"├─ expected  {shown}", f"╰─ actual    {shown}"]
     )

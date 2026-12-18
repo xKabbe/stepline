@@ -4,9 +4,29 @@ import reprlib
 
 from stepline._core.failure import Failure, NotSet
 
+
+class _Repr(reprlib.Repr):
+    """A shortened `repr` that shows classes by their name, as they are written in code."""
+
+    def repr1(self, x: object, level: int) -> str:
+        """
+        Return the shortened `repr` of a value, or the qualified name of a class.
+
+        Args:
+            x: The value to show.
+            level: How many more levels of nested values are shown.
+
+        Returns:
+            The text for the value.
+        """
+        if isinstance(x, type):
+            return x.__qualname__
+        return super().repr1(x, level)
+
+
 _LABEL_GAP = 2
 
-_HEADLINE_REPR = reprlib.Repr(
+_HEADLINE_REPR = _Repr(
     maxlevel=2,
     maxstring=40,
     maxother=40,
@@ -17,7 +37,7 @@ _HEADLINE_REPR = reprlib.Repr(
     maxdeque=6,
     maxdict=6,
 )
-_TREE_REPR = reprlib.Repr(
+_TREE_REPR = _Repr(
     maxlevel=6,
     maxstring=1000,
     maxother=1000,
@@ -28,6 +48,19 @@ _TREE_REPR = reprlib.Repr(
     maxdeque=50,
     maxdict=50,
 )
+
+
+def _headline_value(value: object) -> str:
+    """
+    Return how a value appears in the headline: an exception by its type, anything else by its shortened `repr`.
+
+    Args:
+        value: The value to show.
+
+    Returns:
+        The text for the headline.
+    """
+    return type(value).__qualname__ if isinstance(value, BaseException) else _HEADLINE_REPR.repr(value)
 
 
 def format_failure(failure: Failure) -> str:
@@ -73,12 +106,7 @@ def format_failure(failure: Failure) -> str:
         The message, with the tree only if the check has an expected value or details.
     """
     prefix = f"{failure.description}: " if failure.description else ""
-    actual_value = (
-        type(failure.actual).__qualname__
-        if isinstance(failure.actual, BaseException)
-        else _HEADLINE_REPR.repr(failure.actual)
-    )
-    headline = f"{prefix}expected {actual_value} {failure.check}"
+    headline = f"{prefix}expected {_headline_value(failure.actual)} {failure.check}"
 
     rows = []
     if failure.expected is not NotSet.NOT_SET:
