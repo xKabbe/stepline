@@ -46,7 +46,8 @@ nav = [
         "adr/0007-zensical-for-documentation.md",
         "adr/0008-assertion-api-design.md",
         "adr/0009-ty-as-type-checker.md",
-        "adr/0010-conversions-between-assertion-classes.md"
+        "adr/0010-conversions-between-assertion-classes.md",
+        "adr/0011-soft-assertions.md"
     ]},
 ]
 

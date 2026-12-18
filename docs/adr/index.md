@@ -28,6 +28,7 @@ that made it necessary, what was decided, and what follows from it.
 | [0008](0008-assertion-api-design.md) | Assertion API Design | Accepted |
 | [0009](0009-ty-as-type-checker.md) | ty as Type Checker | Accepted |
 | [0010](0010-conversions-between-assertion-classes.md) | Conversions Between Assertion Classes | Accepted |
+| [0011](0011-soft-assertions.md) | Soft Assertions | Accepted |
 
 ## Lifecycle
 
