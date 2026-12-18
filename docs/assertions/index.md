@@ -61,14 +61,19 @@ named `as_…()` convert the value and return the assertion class for that view:
 assert_that(response.headers["Location"]).as_url().is_relative().has_path("/login")
 ```
 
-| Method                       | Returns                          |
-|------------------------------|----------------------------------|
-| `StringAssert.as_url()`      | [`UrlAssert`](url_assert.md)     |
+| Method                       | Returns                                       |
+|------------------------------|-----------------------------------------------|
+| `StringAssert.as_url()`      | [`UrlAssert`](url_assert.md)                  |
+| `MappingAssert.value_at()`   | the assertion class for the type of the value |
 
 The conversion is a check of its own: it fails if the value cannot be converted, for example a
-string with a space for `as_url()`. The description is kept, and failure messages still show
-the original value. After the conversion, only the checks of the new view can be chained, so
-put the checks of the original type first.
+string with a space for `as_url()` or a missing key for `value_at()`. The description is kept
+and extended where it helps, and failure messages still show the original value. After the
+conversion, only the checks of the new view can be chained, so put the checks of the original
+type first.
+
+A conversion whose result depends on the value, such as `value_at()`, takes the expected type
+as an argument. It is checked at runtime and tells your editor which checks are available.
 
 ## Describing the value
 

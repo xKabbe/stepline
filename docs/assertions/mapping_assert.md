@@ -5,7 +5,8 @@ icon: lucide/braces
 # Mapping
 
 `assert_that` returns a `MappingAssert` for dictionaries and other mappings, for example JSON
-responses or configuration. Its checks cover the keys, the values and the entries:
+responses or configuration. Its checks cover the keys, the values and the entries, and
+`value_at` switches to the value under a key to check it further:
 
 ```python
 assert_that(response.json()).contains_keys("id", "name").does_not_contain_key("password")
@@ -82,6 +83,58 @@ expected {'user': {'id': 7, 'name': 'Ada'}} to contain the entries {'user': {'id
 ├─ expected  {'user': {'id': 7}}
 ╰─ actual    {'user': {'id': 7, 'name': 'Ada'}}
 ```
+
+## Values under a key
+
+`value_at` checks that the mapping has a key with a value of the given type, and returns the
+assertions for that value. The chain then checks the value with all checks of its type:
+
+```python
+assert_that(response.json()).value_at("status", int).is_equal_to(200)
+assert_that(response.json()).value_at("items", list).has_length(3).contains("apple")
+assert_that(response.json()).value_at("deleted_at", object).is_none()
+```
+
+The type tells your editor which checks the value offers, as type checkers only know the value
+type of the mapping, which is `Any` for JSON. The value is checked with `isinstance` first, so
+the type must be a class such as `int`, `str`, `dict` or `list`. Use `object` for a value of any
+type. The assertion class still follows the value itself, so `True` gets the boolean checks even
+with `int` as the type.
+
+The value is named by its path in failure messages, built on the description of the mapping:
+
+```text
+response['items']: expected ['apple', 'pear'] to have a length of 3
+├─ expected  3
+╰─ actual    2
+```
+
+A value of another type fails as with `is_instance_of`:
+
+```text
+response['status']: expected 200 to be an instance of str
+├─ expected  str
+╰─ actual    int
+```
+
+For a nested mapping, chain the conversions. Unlike `contains_entries`, this checks single
+values deep inside the structure, and a missing key is reported by the mapping it is missing
+from:
+
+```python
+assert_that(response.json(), description="response").value_at("user", dict).value_at("address", dict).value_at(
+    "city", str
+).is_equal_to("Berlin")
+```
+
+```text
+response['user']: expected {'id': 7, 'name': 'Ada'} to contain the key 'email'
+├─ expected  'email'
+╰─ actual    ['id', 'name']
+```
+
+After `value_at`, the chain checks the value and not the mapping. Put checks on the mapping
+first, or start a separate `assert_that`.
 
 !!! note "Invalid arguments"
 
