@@ -27,6 +27,7 @@ that made it necessary, what was decided, and what follows from it.
 | [0007](0007-zensical-for-documentation.md) | Zensical for Documentation | Accepted |
 | [0008](0008-assertion-api-design.md) | Assertion API Design | Accepted |
 | [0009](0009-ty-as-type-checker.md) | ty as Type Checker | Accepted |
+| [0010](0010-conversions-between-assertion-classes.md) | Conversions Between Assertion Classes | Accepted |
 
 ## Lifecycle
 
