@@ -142,3 +142,19 @@ _assertion_for.register(Path, PathAssert)
 _assertion_for.register(date, DateAssert)
 _assertion_for.register(BaseException, ExceptionAssert)
 _assertion_for.register(Callable, CallableAssert)
+
+
+def assertion_class_for(expected_type: type) -> type[ObjectAssert[Any]]:
+    """
+    Return the assertion class that `assert_that` would choose for a value of the given type.
+
+    Args:
+        expected_type: The type of a value.
+
+    Returns:
+        The registered assertion class for the type, or `ObjectAssert` if there is none.
+    """
+    implementation = _assertion_for.dispatch(expected_type)
+    if isinstance(implementation, type) and issubclass(implementation, ObjectAssert):
+        return implementation
+    return ObjectAssert

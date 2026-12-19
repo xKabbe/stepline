@@ -12,6 +12,37 @@ from stepline.errors import AssertionFailedError
 _CHECK_DEPTH: ContextVar[int] = ContextVar("stepline_check_depth", default=0)
 """How deep the running check is nested in other checks, so that only the outermost one is counted and collected."""
 
+_CONVERSION_TARGETS: dict[Callable[..., Any], Callable[..., type[ObjectAssert[Any]]]] = {}
+"""The conversions by their method, each with a function that returns the class it would have returned."""
+
+
+def _conversion[F: Callable[..., Any]](target: Callable[..., type[ObjectAssert[Any]]]) -> Callable[[F], F]:
+    """
+    Mark a method as a conversion, so that a failure inside a soft block skips the rest of its chain.
+
+    Args:
+        target: A function that gets the same arguments as the conversion, `self` included, and returns the assertion
+            class that the conversion would have returned.
+
+    Returns:
+        A decorator that registers the method and returns it unchanged.
+    """
+
+    def register(method: F) -> F:
+        """
+        Register the method as a conversion.
+
+        Args:
+            method: The conversion to register.
+
+        Returns:
+            The method itself.
+        """
+        _CONVERSION_TARGETS[method] = target
+        return method
+
+    return register
+
 
 def _collect_failures(method: Callable[..., Any]) -> Callable[..., Any]:
     """
@@ -46,6 +77,9 @@ def _collect_failures(method: Callable[..., Any]) -> Callable[..., Any]:
         """
         __tracebackhide__ = True
 
+        if self._skipped:
+            return self
+
         collector = current_collector()
         if collector is None or _CHECK_DEPTH.get() > 0:
             return method(self, *args, **kwargs)
@@ -58,6 +92,11 @@ def _collect_failures(method: Callable[..., Any]) -> Callable[..., Any]:
             return method(self, *args, **kwargs)
         except AssertionFailedError as error:
             collector.record_failure(error.failure, location=caller_location())
+
+            target = _CONVERSION_TARGETS.get(method)
+            if target is not None:
+                return _skipped_assertion(target(self, *args, **kwargs))
+
             return self
         finally:
             _CHECK_DEPTH.reset(token)
@@ -77,6 +116,42 @@ def _wrap_checks(cls: type[ObjectAssert[Any]]) -> None:
     for name, value in list(cls.__dict__.items()):
         if not name.startswith("_") and callable(value):
             setattr(cls, name, _collect_failures(value))
+
+
+def _skipped_assertion[A: ObjectAssert[Any]](cls: type[A]) -> A:
+    """
+    Create an assertion whose checks do nothing, for the rest of a chain after a failed conversion.
+
+    The assertion is created without `__init__`, as there is no value to check and some classes work on the value
+    when they are created, such as `UrlAssert`, which parses it.
+
+    Args:
+        cls: The assertion class that the conversion would have returned.
+
+    Returns:
+        An assertion of that class whose checks return it without checking anything.
+    """
+    assertion = cls.__new__(cls)
+    assertion._skipped = True
+    return assertion
+
+
+def _class_of_expected_type(_assertion: object, _position: object, expected_type: type) -> type[ObjectAssert[Any]]:
+    """
+    Return the assertion class for the expected type of `value_at` or `element_at`, for a skipped chain.
+
+    Args:
+        _assertion: The assertion the conversion was called on.
+        _position: The key or the index of the conversion.
+        expected_type: The type that the converted value must have.
+
+    Returns:
+        The assertion class that the conversion would have returned.
+    """
+    # Imported here, as `_assert_that` imports this module.
+    from stepline.assertions._assert_that import assertion_class_for
+
+    return assertion_class_for(expected_type)
 
 
 class ObjectAssert[T]:
@@ -108,6 +183,9 @@ class ObjectAssert[T]:
         actual: The value to check.
         description: A name for the value, shown in failure messages, e.g. "status code".
     """
+
+    _skipped: bool = False
+    """Whether the checks of this assertion do nothing, as a conversion before it failed inside a soft block."""
 
     def __init__(self, actual: T, *, description: str | None = None) -> None:
         self._actual = actual

@@ -5,6 +5,7 @@ from collections.abc import Callable
 from typing import Self
 from urllib.parse import urlsplit
 
+from stepline.assertions._object_assert import _class_of_expected_type, _conversion
 from stepline.assertions._sized_assert import SizedAssert
 from stepline.assertions._types._url_assert import UrlAssert
 
@@ -593,6 +594,7 @@ class StringAssert(SizedAssert[str]):
             self._fail(check="to contain only letters and digits", details=details)
         return self
 
+    @_conversion(_class_of_expected_type)
     def as_url(self) -> UrlAssert:
         """
         Check that the string is a URL, and return the URL assertions to check its parts.
