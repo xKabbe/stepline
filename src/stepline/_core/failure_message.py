@@ -1,8 +1,10 @@
 """Turns a failure into a plain-text message of a failed check."""
 
 import reprlib
+from collections.abc import Sequence
 
 from stepline._core.failure import Failure, NotSet
+from stepline._core.failure_collector import CollectedFailure
 
 
 class _Repr(reprlib.Repr):
@@ -127,5 +129,50 @@ def format_failure(failure: Failure) -> str:
         branch = "╰─" if i == len(rows) - 1 else "├─"
         line = f"{branch} {label:<{width}}{gap}{_TREE_REPR.repr(value)}"
         lines.append(line)
+
+    return "\n".join(lines)
+
+
+def format_collected_failures(failures: Sequence[CollectedFailure], *, checks: int) -> str:
+    """
+    Build the message for several failed checks of a block of soft assertions.
+
+    The first line says how many of the checks failed, so it can stand alone in pytest's short test summary. Each
+    failure follows after a blank line, numbered and with the place of its check, then with the message that
+    `format_failure()` builds for it.
+
+    Example:
+        ```text
+        2 of 3 checks failed
+
+        [1] tests/test_orders.py:15
+        expected 4 to be equal to 5
+        ├─ expected  5
+        ╰─ actual    4
+
+        [2] tests/test_orders.py:17
+        expected [1, 2, 3] to contain 4
+        ├─ expected  4
+        ╰─ actual    [1, 2, 3]
+        ```
+
+    Args:
+        failures: The failed checks, in the order they failed, each with the place of its check.
+        checks: How many checks ran inside the block, passed or failed.
+
+    Returns:
+        The message, with one line for the summary and a block for each failure.
+    """
+    headline = f"{len(failures)} of {checks} checks failed"
+
+    lines = [headline]
+    for i, collected_failure in enumerate(failures, start=1):
+        lines.append("")
+
+        location = f"[{i}] {collected_failure.location}"
+        lines.append(location)
+
+        formatted_failure = format_failure(failure=collected_failure.failure)
+        lines.append(formatted_failure)
 
     return "\n".join(lines)
