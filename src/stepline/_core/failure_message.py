@@ -133,7 +133,7 @@ def format_failure(failure: Failure) -> str:
     return "\n".join(lines)
 
 
-def format_collected_failures(failures: Sequence[CollectedFailure], *, checks: int) -> str:
+def format_collected_failures(failures: Sequence[CollectedFailure], *, checks: int, before_error: bool = False) -> str:
     """
     Build the message for several failed checks of a block of soft assertions.
 
@@ -159,11 +159,16 @@ def format_collected_failures(failures: Sequence[CollectedFailure], *, checks: i
     Args:
         failures: The failed checks, in the order they failed, each with the place of its check.
         checks: How many checks ran inside the block, passed or failed.
+        before_error: Whether the block ended with another exception, which the message is added to as a note.
 
     Returns:
         The message, with one line for the summary and a block for each failure.
     """
-    headline = f"{len(failures)} of {checks} checks failed"
+    noun = "check" if checks == 1 else "checks"
+    headline = f"{len(failures)} of {checks} {noun} failed"
+
+    if before_error:
+        headline += " before this error"
 
     lines = [headline]
     for i, collected_failure in enumerate(failures, start=1):

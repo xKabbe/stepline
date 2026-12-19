@@ -7,6 +7,7 @@ from types import TracebackType
 from typing import Self
 
 from stepline._core.failure_collector import FailureCollector, collecting
+from stepline._core.failure_message import format_collected_failures
 from stepline.errors import AssertionFailedError, SoftAssertionsFailedError
 
 
@@ -94,7 +95,12 @@ class soft_assertions:
         traceback: TracebackType | None,
     ) -> None:
         """
-        Stop collecting, and raise the collected failures if this is the outermost block.
+        Stop collecting, and report the collected failures if this is the outermost block.
+
+        A block inside another one reports nothing, as the outermost block reports all failures. If the block ended
+        with another exception, the failures collected so far are added to it as a note, and it passes through
+        unchanged, so its type and traceback stay as they are. Otherwise, one failure is raised as without the block,
+        with the line of its check as a note, and several failures are raised together.
 
         Args:
             exc_type: The type of the exception that ended the block, or `None`.
@@ -109,10 +115,16 @@ class soft_assertions:
 
         self._stack.close()
 
-        if exc is not None or not self._outermost:
+        if not self._outermost:
             return
 
         failures = self._collector.failures
+
+        if exc is not None:
+            if failures:
+                exc.add_note(format_collected_failures(failures, checks=self._collector.checks, before_error=True))
+            return
+
         if len(failures) == 1:
             error = AssertionFailedError(failures[0].failure)
             error.add_note(f"at {failures[0].location}")
