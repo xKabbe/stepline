@@ -28,6 +28,15 @@ class SoftAssertionsFailedError(AssertionFailedError):
         self.failures = tuple(failures)
         self.checks = checks
 
+    def __reduce__(self) -> tuple[type[SoftAssertionsFailedError], tuple[list[CollectedFailure], int]]:
+        """
+        Describe how to recreate the error, as its arguments differ from the ones of `AssertionFailedError`.
+
+        Returns:
+            The class and the arguments to create it again, which pickle and pytest-xdist use.
+        """
+        return type(self), (list(self.failures), self.checks)
+
     def __str__(self) -> str:
         """
         Build the message from the collected failures.

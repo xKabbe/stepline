@@ -1,6 +1,7 @@
 """Tests for the entry point that picks the assertion class for a value."""
 
 from collections import OrderedDict
+from collections.abc import Mapping
 from datetime import date, datetime
 from decimal import Decimal
 from fractions import Fraction
@@ -23,6 +24,7 @@ from stepline.assertions import (
     PathAssert,
     StringAssert,
 )
+from stepline.assertions._assert_that import assertion_class_for
 
 
 @pytest.mark.parametrize(
@@ -109,3 +111,30 @@ def test_accepts_the_description_only_as_keyword_argument() -> None:
     """The description must be given by name, so that it cannot be mistaken for another value."""
     with pytest.raises(TypeError, match="positional argument"):
         assert_that(4, "count")  # ty: ignore[no-matching-overload]
+
+
+@pytest.mark.parametrize(
+    ("expected_type", "assertion_class"),
+    [
+        pytest.param(bool, BooleanAssert, id="bool"),
+        pytest.param(int, NumberAssert, id="int"),
+        pytest.param(str, StringAssert, id="str"),
+        pytest.param(list, CollectionAssert, id="list"),
+        pytest.param(dict, MappingAssert, id="dict"),
+        pytest.param(Mapping, MappingAssert, id="abstract-type"),
+        pytest.param(OrderedDict, MappingAssert, id="subclass"),
+        pytest.param(object, ObjectAssert, id="object"),
+        pytest.param(complex, ObjectAssert, id="type-without-own-assertion"),
+    ],
+)
+def test_assertion_class_for_a_type_is_the_one_for_its_values(
+    expected_type: type[object], assertion_class: type[ObjectAssert[Any]]
+) -> None:
+    """
+    The class for a type is the one that `assert_that` chooses for its values, or `ObjectAssert` for other types.
+
+    Args:
+        expected_type: A type of values.
+        assertion_class: The assertion class for values of that type.
+    """
+    assert assertion_class_for(expected_type) is assertion_class

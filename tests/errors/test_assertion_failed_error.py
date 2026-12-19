@@ -1,73 +1,60 @@
-"""Tests for the error that stepline raises when a single check fails."""
+"""Tests for the error that stepline raises when several checks fail inside a block of soft assertions."""
 
 import pickle
 
-import pytest
-
 from stepline._core.failure import Failure
-from stepline.errors import AssertionFailedError
+from stepline._core.failure_collector import CollectedFailure
+from stepline._core.failure_message import format_collected_failures
+from stepline.errors import AssertionFailedError, SoftAssertionsFailedError
 
-FAILURE = Failure(check="to be equal to", actual=404, expected=200, description="status code")
+FIRST = Failure(check="to be equal to", actual=4, expected=5)
+SECOND = Failure(check="to be positive", actual=-2)
+COLLECTED = [
+    CollectedFailure(failure=FIRST, location="tests/test_orders.py:15"),
+    CollectedFailure(failure=SECOND, location="tests/test_orders.py:17"),
+]
 
 
-def test_error_is_an_assertion_error() -> None:
-    """The error is an `AssertionError`, so pytest and other tools report it as a normal test failure."""
-    error = AssertionFailedError(failure=FAILURE)
+def test_error_is_an_assertion_failed_error() -> None:
+    """The error is an `AssertionFailedError`, so pytest and code that catches single failures treat it alike."""
+    error = SoftAssertionsFailedError(COLLECTED, 3)
 
+    assert isinstance(error, AssertionFailedError)
     assert isinstance(error, AssertionError)
 
 
-def test_error_holds_the_failure() -> None:
-    """The error keeps the given failure object itself, so tools can read the details of the failed check."""
-    error = AssertionFailedError(failure=FAILURE)
+def test_error_holds_the_first_failure_like_a_single_failure() -> None:
+    """`failure` is the first failure, so code written for `AssertionFailedError` finds a failure there."""
+    error = SoftAssertionsFailedError(COLLECTED, 3)
 
-    assert error.failure is FAILURE
-
-
-def test_error_message_contains_check_and_values() -> None:
-    """The message names the check and shows the actual and the expected value as `repr`."""
-    error = AssertionFailedError(failure=FAILURE)
-    error_message = str(error)
-
-    assert FAILURE.check in error_message
-    assert repr(FAILURE.actual) in error_message
-    assert repr(FAILURE.expected) in error_message
+    assert error.failure is FIRST
 
 
-def test_error_message_omits_missing_expected_value() -> None:
-    """The message ends with the check if the check has no expected value."""
-    failure_without_expected = Failure(check="to be positive", actual=-2)
-    error = AssertionFailedError(failure=failure_without_expected)
+def test_error_holds_all_failures_and_the_number_of_checks() -> None:
+    """The error keeps every collected failure, in order and unchangeable, and how many checks ran."""
+    error = SoftAssertionsFailedError(COLLECTED, 3)
 
-    assert str(error).endswith(failure_without_expected.check)
+    assert error.failures == tuple(COLLECTED)
+    assert error.checks == 3
 
 
-@pytest.mark.parametrize(
-    "expected",
-    [
-        pytest.param(0, id="zero"),
-        pytest.param("", id="empty-string"),
-        pytest.param(None, id="none"),
-        pytest.param(False, id="false"),
-    ],
-)
-def test_error_message_keeps_falsy_expected_values(expected: object) -> None:
-    """
-    The message shows an expected value even if it is falsy.
+def test_error_message_lists_all_failures() -> None:
+    """The message is the one that `format_collected_failures()` builds for the failures."""
+    error = SoftAssertionsFailedError(COLLECTED, 3)
 
-    Args:
-        expected: The falsy value, e.g. `0` or `None`.
-    """
-    failure = Failure(check="to be equal to", actual=404, expected=expected)
-    error = AssertionFailedError(failure=failure)
+    assert str(error) == format_collected_failures(COLLECTED, checks=3)
 
-    assert f"to be equal to {expected!r}" in str(error)
+
+def test_error_belongs_to_the_public_errors_module() -> None:
+    """Tracebacks show the error as `stepline.errors.SoftAssertionsFailedError`, its public name."""
+    assert SoftAssertionsFailedError.__module__ == "stepline.errors"
 
 
 def test_error_can_be_pickled() -> None:
     """The error survives pickling, which pytest-xdist needs to send failures from its workers."""
-    error = AssertionFailedError(failure=FAILURE)
+    error = SoftAssertionsFailedError(COLLECTED, 3)
     restored = pickle.loads(pickle.dumps(error))
 
-    assert isinstance(restored, AssertionFailedError)
-    assert restored.failure == FAILURE
+    assert isinstance(restored, SoftAssertionsFailedError)
+    assert restored.failures == tuple(COLLECTED)
+    assert restored.checks == 3
