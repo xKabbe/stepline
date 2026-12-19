@@ -126,6 +126,36 @@ assert_that(response.json(), description="response").value_at("items", list).ele
 </details>
 
 <details>
+<summary><b>📋 Soft assertions</b>: see every failed check of a block at once</summary>
+<br>
+
+Inside a `with soft_assertions():` block, failed checks are collected and reported together at the end of the block, each with its line:
+
+```python
+with soft_assertions():
+    assert_that(response.status_code, description="status").is_equal_to(201)
+    assert_that(response.headers["Content-Type"], description="content type").starts_with("application/json")
+    assert_that(response.json(), description="body").contains_keys("id", "name")
+```
+
+```text
+2 of 3 checks failed
+
+[1] tests/test_users.py:8
+status: expected 500 to be equal to 201
+├─ expected  201
+╰─ actual    500
+
+[2] tests/test_users.py:10
+body: expected {'name': 'Ada'} to contain the keys ['id', 'name']
+├─ expected  ['id', 'name']
+├─ actual    ['name']
+╰─ missing   ['id']
+```
+
+</details>
+
+<details>
 <summary><b>🧩 pytest plugin and command-line tool</b>: no setup needed</summary>
 <br>
 

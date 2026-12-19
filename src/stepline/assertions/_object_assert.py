@@ -170,8 +170,10 @@ class ObjectAssert[T]:
     - Type: `is_instance_of`, `is_not_instance_of`
     - Custom condition: `satisfies`
 
-    All checks except `satisfies` come with their negation. For `satisfies`, negate the condition itself. Every check
-    returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`.
+     All checks except `satisfies` come with their negation. For `satisfies`, negate the condition itself. Every check
+    returns the assertion itself, so checks can be chained. A failed check raises `AssertionFailedError`, or is
+    collected inside a `soft_assertions()` block. For that, every public method of an assertion class is wrapped when
+    the class is created, so a new check needs no extra code to work in a block.
 
     Examples:
         ```python

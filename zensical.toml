@@ -15,6 +15,7 @@ nav = [
     { "Getting started" = "getting-started.md" },
     { "Assertions" = [
         "assertions/index.md",
+        "assertions/soft_assertions.md",
         "assertions/object_assert.md",
         "assertions/boolean_assert.md",
         "assertions/number_assert.md",

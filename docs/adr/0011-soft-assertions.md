@@ -50,7 +50,8 @@ Some facts shape the design:
 
 - **At the end of the block,** nothing happens if no check failed.
 - **One failure** raises the usual `AssertionFailedError` with the same message as without the
-  block, so a single failure looks the same either way.
+  block, so a single failure looks the same either way. The location of its check is added as a
+  note, as pytest points at the `with` statement and not at the check.
 - **Several failures** raise `SoftAssertionsFailedError`, a subclass of `AssertionFailedError`.
   pytest treats it as a normal test failure, and `pytest.raises(AssertionFailedError)` catches
   it. It holds every failure, and its message starts with a line such as "3 of 5 checks failed",
@@ -66,8 +67,10 @@ Some facts shape the design:
   from the tested code or a `ValueError` for an invalid argument. The failures collected so far
   are added to the exception as notes, so none of them is lost, and `pytest.raises` outside the
   block still matches the type of the exception.
-- **`soft_assertions()` also works as a decorator,** through `contextlib.ContextDecorator`, so
-  `@soft_assertions()` collects the failures of a whole test function.
+- **`soft_assertions()` also works as a decorator,** so `@soft_assertions()` collects the
+  failures of a whole test function, with a new block for each call. It is a class with its
+  own `__enter__`, `__exit__` and `__call__` instead of a generator with `@contextmanager` or a
+  `ContextDecorator`, as both would leave a frame of `contextlib` in pytest's traceback.
 
 ### Steps
 
