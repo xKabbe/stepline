@@ -92,6 +92,8 @@ flowchart LR
       checks for numbers, strings, bytes, collections, mappings, paths, dates, exceptions,
       callables and URLs, with readable failure messages. Booleans and numbers came with
       release 0.1.0, the others follow with the next release.
+    - **soft assertions** with [`soft_assertions`](assertions/soft_assertions.md), which collect
+      the failed checks of a block and report them together at its end.
 
     Steps, metadata and the rest follow in the next releases. See the [changelog] for what
     changed in each version.

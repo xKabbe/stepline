@@ -8,7 +8,8 @@ from enum import Enum
 import pytest
 
 from stepline._core.failure import Failure
-from stepline._core.failure_message import format_failure
+from stepline._core.failure_collector import CollectedFailure
+from stepline._core.failure_message import format_collected_failures, format_failure
 
 
 class Parser:
@@ -386,3 +387,42 @@ def test_message_shows_a_class_by_its_name(value: object, shown: str) -> None:
     assert format_failure(failure=failure) == "\n".join(
         [f"expected {shown} to be equal to {shown}", f"├─ expected  {shown}", f"╰─ actual    {shown}"]
     )
+
+
+COLLECTED = [
+    CollectedFailure(failure=Failure(check="to be equal to", actual=4, expected=5), location="tests/test_orders.py:15"),
+    CollectedFailure(failure=Failure(check="to be positive", actual=-2), location="tests/test_orders.py:17"),
+]
+
+
+def test_collected_message_starts_with_a_summary_and_numbers_each_failure() -> None:
+    """The first line says how many checks failed, then each failure follows with its number and location."""
+    message = format_collected_failures(COLLECTED, checks=3)
+
+    assert message == "\n".join(
+        [
+            "2 of 3 checks failed",
+            "",
+            "[1] tests/test_orders.py:15",
+            "expected 4 to be equal to 5",
+            "├─ expected  5",
+            "╰─ actual    4",
+            "",
+            "[2] tests/test_orders.py:17",
+            "expected -2 to be positive",
+        ]
+    )
+
+
+def test_collected_message_says_that_the_failures_came_before_an_error() -> None:
+    """Added to another exception as a note, the summary says that the failures came before that error."""
+    message = format_collected_failures(COLLECTED, checks=5, before_error=True)
+
+    assert message.splitlines()[0] == "2 of 5 checks failed before this error"
+
+
+def test_collected_message_uses_the_singular_for_a_single_check() -> None:
+    """If only one check ran before an error, the summary says "check" and not "checks"."""
+    message = format_collected_failures(COLLECTED[:1], checks=1, before_error=True)
+
+    assert message.splitlines()[0] == "1 of 1 check failed before this error"

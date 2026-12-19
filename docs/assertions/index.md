@@ -117,11 +117,19 @@ first failed check:
 For common combinations, the type-specific assertion classes will offer dedicated methods,
 such as a range check for numbers instead of two comparisons.
 
-!!! info "Soft assertions"
+## Soft assertions
 
-    Inside a `with soft_assertions():` block, failed checks will not stop the test right away.
-    stepline will collect them and report them together at the end of the block. Soft
-    assertions are planned and not available yet.
+Inside a `with soft_assertions():` block, a failed check does not stop the test. stepline
+collects the failures and reports them together at the end of the block, each with the line of
+its check:
+
+```python
+with soft_assertions():
+    assert_that(response.status_code, description="status").is_equal_to(201)
+    assert_that(response.json(), description="body").contains_keys("id", "name")
+```
+
+See [Soft assertions](soft_assertions.md) for chains, nested blocks and other exceptions.
 
 ## When a check fails
 

@@ -2,6 +2,7 @@
 
 from stepline.assertions._object_assert import ObjectAssert
 from stepline.assertions._sized_assert import SizedAssert
+from stepline.assertions._soft_assertions import soft_assertions
 from stepline.assertions._types._boolean_assert import BooleanAssert
 from stepline.assertions._types._bytes_assert import BytesAssert
 from stepline.assertions._types._callable_assert import CallableAssert
@@ -28,4 +29,5 @@ __all__ = [
     "SizedAssert",
     "StringAssert",
     "UrlAssert",
+    "soft_assertions",
 ]

@@ -116,7 +116,7 @@ valid. All of them stop at the first failure:
 - The `with` statement is reserved for **soft assertions**: inside
   `with soft_assertions():`, all failed checks are collected and reported together at the end
   of the block. The assertion classes themselves do not support `with`. Soft assertions are
-  designed in a separate ADR, together with the step semantics.
+  designed in [ADR 0011](0011-soft-assertions.md), the step semantics follow separately.
 
 ## Alternatives
 
@@ -158,7 +158,7 @@ valid. All of them stop at the first failure:
     - Overloads and dispatch must be kept in the same order, or pyright and the runtime disagree.
     - Explicit negations mean more methods to write, test and document.
     - Eleven assertion classes exist before most of them have methods of their own.
-    - Soft assertions are announced, but not available until their own ADR is implemented.
+    - Soft assertions were announced here and only became available with ADR 0011.
 
 </div>
 

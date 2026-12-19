@@ -9,7 +9,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, overload
 
-from stepline.assertions._object_assert import ObjectAssert
+from stepline.assertions._object_assert import ObjectAssert, _class_of_expected_type, _conversion
 from stepline.assertions._sized_assert import SizedAssert
 
 if TYPE_CHECKING:
@@ -689,6 +689,7 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
     @overload
     def element_at[T](self, index: int, expected_type: type[T]) -> ObjectAssert[T]: ...
 
+    @_conversion(_class_of_expected_type)
     def element_at(self, index: int, expected_type: type) -> ObjectAssert[Any]:
         """
         Check that the sequence has an element of the given type at the index, and return the assertions for it.

@@ -7,7 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, overload
 
-from stepline.assertions._object_assert import ObjectAssert
+from stepline.assertions._object_assert import ObjectAssert, _class_of_expected_type, _conversion
 from stepline.assertions._sized_assert import SizedAssert
 
 if TYPE_CHECKING:
@@ -395,6 +395,7 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
     @overload
     def value_at[T](self, key: object, expected_type: type[T]) -> ObjectAssert[T]: ...
 
+    @_conversion(_class_of_expected_type)
     def value_at(self, key: object, expected_type: type) -> ObjectAssert[Any]:
         """
         Check that the mapping has the key with a value of the given type, and return the assertions for the value.
