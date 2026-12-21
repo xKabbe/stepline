@@ -8,7 +8,7 @@ from functools import singledispatch
 from pathlib import Path
 from typing import Any, overload
 
-from stepline.assertions._object_assert import ObjectAssert
+from stepline.assertions._object_assert import ObjectAssert, _assertion_with
 from stepline.assertions._types._boolean_assert import BooleanAssert
 from stepline.assertions._types._bytes_assert import BytesAssert
 from stepline.assertions._types._callable_assert import CallableAssert
@@ -19,6 +19,12 @@ from stepline.assertions._types._mapping_assert import MappingAssert
 from stepline.assertions._types._number_assert import NumberAssert
 from stepline.assertions._types._path_assert import PathAssert
 from stepline.assertions._types._string_assert import StringAssert
+
+
+# noinspection PyOverloads
+# noinspection PyMissingOrEmptyDocstring
+@overload
+def assert_that[A: ObjectAssert[Any]](actual: object, *, using: type[A], description: str | None = None) -> A: ...
 
 
 # noinspection PyOverloads
@@ -89,7 +95,9 @@ def assert_that(actual: Callable[..., object], *, description: str | None = None
 def assert_that[T](actual: T, *, description: str | None = None) -> ObjectAssert[T]: ...
 
 
-def assert_that(actual: object, *, description: str | None = None) -> ObjectAssert[Any]:
+def assert_that(
+    actual: object, *, using: type[ObjectAssert[Any]] | None = None, description: str | None = None
+) -> ObjectAssert[Any]:
     """
     Start an assertion on a value.
 
@@ -97,18 +105,32 @@ def assert_that(actual: object, *, description: str | None = None) -> ObjectAsse
     number checks for numbers and string checks for strings. Values without a type-specific class get the generic
     assertions of `ObjectAssert`.
 
+    For a custom assertion class, pass it with `using=`. The value is checked against the type the class is bound to,
+    such as `Money` for `ObjectAssert[Money]`, and type checkers know the class, so editors offer its checks.
+
     Examples:
         ```python
         assert_that(response.status, description="status code").is_equal_to(200)
+        assert_that(order.total, using=MoneyAssert).has_currency("EUR").is_expensive()
         ```
 
     Args:
         actual: The value to check.
+        using: A custom assertion class for the value, instead of the class that fits its type.
         description: A name for the value, shown in failure messages, e.g. "status code".
 
     Returns:
-        The assertion class that matches the type of `actual`.
+        The assertion of the class given by `using`, or else of the class that matches the type of `actual`.
+
+    Raises:
+        AssertionFailedError: If `using` is given and the value is not of the type that the class is bound to.
+        TypeError: If `using` is not a subclass of `ObjectAssert`.
     """
+    __tracebackhide__ = True
+
+    if using is not None:
+        return _assertion_with(actual, using=using, description=description)
+
     return _assertion_for(actual, description=description)
 
 

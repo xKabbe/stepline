@@ -7,7 +7,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, overload
 
-from stepline.assertions._object_assert import ObjectAssert, _class_of_expected_type, _conversion
+from stepline.assertions._object_assert import ObjectAssert, _assertion_with, _class_of_expected_type, _conversion
 from stepline.assertions._sized_assert import SizedAssert
 
 if TYPE_CHECKING:
@@ -348,6 +348,11 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
     # noinspection PyOverloads
     # noinspection PyMissingOrEmptyDocstring
     @overload
+    def value_at[A: ObjectAssert[Any]](self, key: object, *, using: type[A]) -> A: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
     def value_at(self, key: object, expected_type: type[bool]) -> BooleanAssert: ...
 
     # noinspection PyOverloads
@@ -396,7 +401,9 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
     def value_at[T](self, key: object, expected_type: type[T]) -> ObjectAssert[T]: ...
 
     @_conversion(_class_of_expected_type)
-    def value_at(self, key: object, expected_type: type) -> ObjectAssert[Any]:
+    def value_at(
+        self, key: object, expected_type: type = object, *, using: type[ObjectAssert[Any]] | None = None
+    ) -> ObjectAssert[Any]:
         """
         Check that the mapping has the key with a value of the given type, and return the assertions for the value.
 
@@ -410,6 +417,10 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
         of any type, for example one that must be `None`. The assertion class still follows the value itself, so `True`
         gets a `BooleanAssert` even if `int` was given.
 
+        For a custom assertion class, pass it with `using=` instead of the expected type. The value is then checked
+        against the type the class is bound to, such as `Money` for `ObjectAssert[Money]`, and gets an assertion of that
+        class.
+
         The value is named by its path in failure messages, built on the description of the mapping, for example
         `response['user']` for the key "user" of a mapping described as "response". Without a description, the path is
         `['user']`. Conversions can be chained into nested mappings, and a missing key in the middle is reported by the
@@ -421,21 +432,23 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
             assert_that(response.json()).value_at("items", list).has_length(3).contains("apple")
             assert_that(response.json(), description="response").value_at("user", dict).contains_entry("name", "Ada")
             assert_that(response.json()).value_at("deleted_at", object).is_none()
+            assert_that(order).value_at("price", using=MoneyAssert).has_currency("EUR").is_expensive()
             ```
 
         Args:
             key: The key whose value is checked.
             expected_type: The type that the value must have, or `object` for a value of any type.
+            using: A custom assertion class for the value, instead of the class that fits its type.
 
         Returns:
-            The assertions for the value, of the class that fits its type.
+            The assertions for the value, of the class given by `using`, or else of the class that fits its type.
 
         Raises:
-            AssertionFailedError: If the mapping does not have the key, or the value is not of the expected type.
+            AssertionFailedError: If the mapping does not have the key, or the value is not of the expected type or of
+                the type that `using` is bound to.
+            TypeError: If `using` is not a subclass of `ObjectAssert`.
         """
         __tracebackhide__ = True
-
-        from stepline.assertions._assert_that import assert_that
 
         self.contains_key(key)
 
@@ -443,4 +456,10 @@ class MappingAssert[K, V](SizedAssert[Mapping[K, V]]):
         path = f"{self._description or ''}[{key!r}]"
 
         ObjectAssert(value, description=path).is_instance_of(expected_type)
+
+        if using is not None:
+            return _assertion_with(value, using=using, description=path)
+
+        from stepline.assertions._assert_that import assert_that
+
         return assert_that(value, description=path)
