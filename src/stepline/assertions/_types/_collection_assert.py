@@ -9,7 +9,7 @@ from itertools import pairwise
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Self, overload
 
-from stepline.assertions._object_assert import ObjectAssert, _class_of_expected_type, _conversion
+from stepline.assertions._object_assert import ObjectAssert, _assertion_with, _class_of_expected_type, _conversion
 from stepline.assertions._sized_assert import SizedAssert
 
 if TYPE_CHECKING:
@@ -640,6 +640,11 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
     # noinspection PyOverloads
     # noinspection PyMissingOrEmptyDocstring
     @overload
+    def element_at[A: ObjectAssert[Any]](self, index: int, *, using: type[A]) -> A: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
     def element_at(self, index: int, expected_type: type[bool]) -> BooleanAssert: ...
 
     # noinspection PyOverloads
@@ -690,7 +695,9 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
     def element_at[T](self, index: int, expected_type: type[T]) -> ObjectAssert[T]: ...
 
     @_conversion(_class_of_expected_type)
-    def element_at(self, index: int, expected_type: type) -> ObjectAssert[Any]:
+    def element_at(
+        self, index: int, expected_type: type = object, *, using: type[ObjectAssert[Any]] | None = None
+    ) -> ObjectAssert[Any]:
         """
         Check that the sequence has an element of the given type at the index, and return the assertions for it.
 
@@ -706,6 +713,10 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         such as `list[str]`. Use `object` for an element of any type. The assertion class still follows the element
         itself, so `True` gets a `BooleanAssert` even if `int` was given.
 
+        For a custom assertion class, pass it with `using=` instead of the expected type. The element is then checked
+        against the type the class is bound to, such as `Money` for `ObjectAssert[Money]`, and gets an assertion of that
+        class.
+
         The element is named by its path in failure messages, built on the description of the collection, for
         example `response['items'][0]` after `value_at("items", list)`. Without a description, the path is `[0]`.
 
@@ -714,22 +725,24 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
             assert_that(response.json()["items"]).element_at(0, dict).contains_entry("name", "apple")
             assert_that(order.lines).element_at(-1, OrderLine).satisfies(lambda line: line.quantity > 0)
             assert_that(response.json(), description="response").value_at("items", list).element_at(0, str)
+            assert_that(order.prices).element_at(0, using=MoneyAssert).has_currency("EUR")
             ```
 
         Args:
             index: The position of the element, counted from zero, or from the end if negative.
             expected_type: The type that the element must have, or `object` for an element of any type.
+            using: A custom assertion class for the element, instead of the class that fits its type.
 
         Returns:
-            The assertions for the element, of the class that fits its type.
+            The assertions for the element, of the class given by `using`, or else of the class that fits its type.
 
         Raises:
-            AssertionFailedError: If the index is outside the sequence, or the element is not of the expected type.
+            AssertionFailedError: If the index is outside the sequence, or the element is not of the expected type or of
+                the type that `using` is bound to.
             ValueError: If the collection is not a sequence, such as a set, because only a sequence has indexes.
+            TypeError: If `using` is not a subclass of `ObjectAssert`.
         """
         __tracebackhide__ = True
-
-        from stepline.assertions._assert_that import assert_that
 
         if not isinstance(self._actual, Sequence):
             raise ValueError("collection must be a sequence, because only a sequence has indexes")
@@ -742,4 +755,10 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
         path = f"{self._description or ''}[{index!r}]"
 
         ObjectAssert(element, description=path).is_instance_of(expected_type)
+
+        if using is not None:
+            return _assertion_with(element, using=using, description=path)
+
+        from stepline.assertions._assert_that import assert_that
+
         return assert_that(element, description=path)

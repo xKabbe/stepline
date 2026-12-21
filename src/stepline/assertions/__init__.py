@@ -1,5 +1,6 @@
 """Typed, fluent assertions with `assert_that` and one assertion class per value type."""
 
+from stepline.assertions._check import check, fail_check
 from stepline.assertions._object_assert import ObjectAssert
 from stepline.assertions._sized_assert import SizedAssert
 from stepline.assertions._soft_assertions import soft_assertions
@@ -29,5 +30,7 @@ __all__ = [
     "SizedAssert",
     "StringAssert",
     "UrlAssert",
+    "check",
+    "fail_check",
     "soft_assertions",
 ]

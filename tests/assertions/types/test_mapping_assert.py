@@ -1,6 +1,8 @@
 """Tests for the assertions for mappings."""
 
 from collections.abc import Iterator, Mapping
+from dataclasses import dataclass
+from typing import assert_type
 
 import pytest
 
@@ -13,6 +15,8 @@ from stepline.assertions import (
     ObjectAssert,
     SizedAssert,
     StringAssert,
+    check,
+    fail_check,
 )
 from stepline.errors import AssertionFailedError
 
@@ -24,6 +28,27 @@ RESPONSE = {
     "active": True,
     "deleted_at": None,
 }
+
+
+@dataclass(frozen=True)
+class Money:
+    """An amount of money, as a type of the tested project."""
+
+    amount: int
+    currency: str
+
+
+class MoneyAssert(ObjectAssert[Money]):
+    """Assertions for amounts of money, as a custom assertion class."""
+
+    @check
+    def is_expensive(self) -> None:
+        """Check that the amount is above 100."""
+        if self.actual.amount <= 100:
+            fail_check("to be expensive", details={"limit": 100})
+
+
+ORDER = {"total": Money(150, "EUR"), "note": "150 EUR"}
 
 
 class Headers(Mapping[str, str]):
@@ -796,3 +821,51 @@ def test_conversion_value_at_fails_for_a_value_of_another_type(
     assert error_info.value.failure.found is found
     assert error_info.value.failure.negated is False
     assert error_info.value.failure.description == f"response[{key!r}]"
+
+
+def test_conversion_value_at_returns_the_class_given_with_using() -> None:
+    """With `using=`, the value gets the given class with the value, and the type checker knows the class."""
+    assertion = MappingAssert(ORDER).value_at("total", using=MoneyAssert)
+
+    assert_type(assertion, MoneyAssert)
+    assert type(assertion) is MoneyAssert
+    assert assertion.actual is ORDER["total"]
+    assertion.is_expensive()
+
+
+def test_conversion_value_at_with_using_describes_the_value_by_its_path() -> None:
+    """A failed custom check on the value names it by its path."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert({"total": Money(50, "EUR")}, description="order").value_at(
+            "total", using=MoneyAssert
+        ).is_expensive()
+
+    assert error_info.value.failure.check == "to be expensive"
+    assert error_info.value.failure.description == "order['total']"
+
+
+def test_conversion_value_at_with_using_fails_for_a_value_of_another_type() -> None:
+    """A value of another type than the class is bound to fails as with `is_instance_of`, named by its path."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(ORDER, description="order").value_at("note", using=MoneyAssert)
+
+    assert error_info.value.failure.check == "to be an instance of"
+    assert error_info.value.failure.actual == "150 EUR"
+    assert error_info.value.failure.expected is Money
+    assert error_info.value.failure.found is str
+    assert error_info.value.failure.description == "order['note']"
+
+
+def test_conversion_value_at_with_using_fails_for_a_missing_key() -> None:
+    """A missing key fails before the class is created, as without `using=`."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        MappingAssert(ORDER).value_at("discount", using=MoneyAssert)
+
+    assert error_info.value.failure.check == "to contain the key"
+    assert error_info.value.failure.expected == "discount"
+
+
+def test_conversion_value_at_with_using_rejects_what_is_not_an_assertion_class() -> None:
+    """`using=` raises a `TypeError` for a class that does not inherit `ObjectAssert`."""
+    with pytest.raises(TypeError, match="using must be a subclass of ObjectAssert"):
+        MappingAssert(ORDER).value_at("total", using=Money)  # ty: ignore[invalid-argument-type]

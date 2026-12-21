@@ -1,7 +1,9 @@
 """Tests for the entry point that picks the assertion class for a value."""
 
+import re
 from collections import OrderedDict
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
+from dataclasses import dataclass
 from datetime import date, datetime
 from decimal import Decimal
 from fractions import Fraction
@@ -23,8 +25,11 @@ from stepline.assertions import (
     ObjectAssert,
     PathAssert,
     StringAssert,
+    check,
+    fail_check,
 )
 from stepline.assertions._assert_that import assertion_class_for
+from stepline.errors import AssertionFailedError
 
 
 @pytest.mark.parametrize(
@@ -138,3 +143,119 @@ def test_assertion_class_for_a_type_is_the_one_for_its_values(
         assertion_class: The assertion class for values of that type.
     """
     assert assertion_class_for(expected_type) is assertion_class
+
+
+@dataclass(frozen=True)
+class Money:
+    """An amount of money, as a type of the tested project."""
+
+    amount: int
+    currency: str
+
+
+class MoneyAssert(ObjectAssert[Money]):
+    """Assertions for amounts of money, as a custom assertion class."""
+
+    @check
+    def is_expensive(self) -> None:
+        """Check that the amount is above 100."""
+        if self.actual.amount <= 100:
+            fail_check("to be expensive", details={"limit": 100})
+
+
+class AnyAssert(ObjectAssert[Any]):
+    """Assertions for values of any type, bound to `Any`."""
+
+
+class GenericAssert[V](ObjectAssert[V]):
+    """Assertions for values of any type, as the type stays open."""
+
+
+def test_using_returns_the_given_assertion_class() -> None:
+    """With `using=`, the value gets the given class with the value and the description."""
+    value = Money(150, "EUR")
+    assertion = assert_that(value, using=MoneyAssert, description="price")
+
+    assert type(assertion) is MoneyAssert
+    assert assertion.actual is value
+    assert assertion._description == "price"
+
+
+def test_using_has_the_given_class_as_static_type() -> None:
+    """The type checker sees the class given with `using=`, so that editors offer its checks."""
+    assert_type(assert_that(Money(150, "EUR"), using=MoneyAssert), MoneyAssert)
+    assert_type(assert_that("text", using=StringAssert), StringAssert)
+    assert_type(assert_that(Money(150, "EUR"), using=MoneyAssert).is_expensive(), MoneyAssert)
+
+
+@pytest.mark.parametrize(
+    ("actual", "assertion_class"),
+    [
+        pytest.param(Money(150, "EUR"), MoneyAssert, id="custom-class"),
+        pytest.param("text", StringAssert, id="built-in-class"),
+        pytest.param(b"text", BytesAssert, id="union-first-member"),
+        pytest.param(bytearray(b"text"), BytesAssert, id="union-second-member"),
+        pytest.param("text", CollectionAssert, id="origin-of-a-generic-type"),
+        pytest.param("text", AnyAssert, id="bound-to-any"),
+        pytest.param("text", GenericAssert, id="open-type"),
+        pytest.param(None, ObjectAssert, id="object-assert"),
+    ],
+)
+def test_using_passes_for_a_value_of_the_bound_type(actual: object, assertion_class: type[ObjectAssert[Any]]) -> None:
+    """
+    A value of the type that the class is bound to gets the class, and classes with an open type take any value.
+
+    Args:
+        actual: The value to check.
+        assertion_class: The class given with `using=`.
+    """
+    assert type(assert_that(actual, using=assertion_class)) is assertion_class
+
+
+@pytest.mark.parametrize(
+    ("actual", "assertion_class", "expected_type"),
+    [
+        pytest.param("150 EUR", MoneyAssert, Money, id="custom-class"),
+        pytest.param(150, StringAssert, str, id="built-in-class"),
+        pytest.param("text", BytesAssert, bytes | bytearray, id="union"),
+        pytest.param(150, CollectionAssert, Collection, id="origin-of-a-generic-type"),
+    ],
+)
+def test_using_fails_for_a_value_of_another_type(
+    actual: object, assertion_class: type[ObjectAssert[Any]], expected_type: object
+) -> None:
+    """
+    A value of another type than the class is bound to fails as with `is_instance_of`.
+
+    Args:
+        actual: The value to check.
+        assertion_class: The class given with `using=`.
+        expected_type: The type that the value is checked against.
+    """
+    with pytest.raises(AssertionFailedError) as error_info:
+        assert_that(actual, using=assertion_class, description="price")
+
+    assert error_info.value.failure.check == "to be an instance of"
+    assert error_info.value.failure.actual == actual
+    assert error_info.value.failure.expected == expected_type
+    assert error_info.value.failure.found is type(actual)
+    assert error_info.value.failure.description == "price"
+
+
+@pytest.mark.parametrize(
+    "using",
+    [
+        pytest.param(int, id="other-class"),
+        pytest.param(MoneyAssert(Money(150, "EUR")), id="instance"),
+        pytest.param("MoneyAssert", id="name"),
+    ],
+)
+def test_using_rejects_what_is_not_an_assertion_class(using: object) -> None:
+    """
+    `using=` raises a `TypeError` for anything that is not a subclass of `ObjectAssert`.
+
+    Args:
+        using: What is given instead of an assertion class.
+    """
+    with pytest.raises(TypeError, match=f"^using must be a subclass of ObjectAssert, not {re.escape(repr(using))}$"):
+        assert_that(Money(150, "EUR"), using=using)  # ty: ignore[invalid-argument-type]

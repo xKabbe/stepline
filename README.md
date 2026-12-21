@@ -46,6 +46,7 @@ steps that show what a test does, typed assertions that say what went wrong, and
 |    | Feature                                                                                   | Status       |
 |----|-------------------------------------------------------------------------------------------|--------------|
 | 🎯 | **Typed assertions**: fluent `assert_that(...)` with clear failure messages               | ✅ available |
+| 🧱 | **Custom assertions**: write checks for your own types, with the same failure messages    | ✅ available |
 | 🧩 | **pytest plugin**: works out of the box with your existing pytest setup                   | ✅ available |
 | 💻 | **Command-line tool**: inspect your setup and export test documentation from the terminal | 🚧 partly    |
 | 👣 | **Steps**: structure tests into named steps, as a context manager or decorator            | 🚧 planned   |
@@ -152,6 +153,35 @@ body: expected {'name': 'Ada'} to contain the keys ['id', 'name']
 ├─ actual    ['name']
 ╰─ missing   ['id']
 ```
+
+</details>
+
+<details>
+<summary><b>🧱 Custom assertions</b>: checks in the words of your domain</summary>
+<br>
+
+Write an assertion class for your own types. A check only holds its logic, `@check` does the rest:
+
+```python
+from stepline.assertions import ObjectAssert, check, fail_check
+
+
+class MoneyAssert(ObjectAssert[Money]):
+    @check
+    def is_expensive(self) -> None:
+        if self.actual.amount <= 100:
+            fail_check("to be expensive", details={"limit": 100})
+
+
+assert_that(order.total, description="total", using=MoneyAssert).is_expensive()
+```
+
+```text
+total: expected Money(amount=50, currency='EUR') to be expensive
+╰─ limit  100
+```
+
+Your editor offers the custom checks after `using=`, and they work inside soft assertions, too.
 
 </details>
 

@@ -16,6 +16,7 @@ nav = [
     { "Assertions" = [
         "assertions/index.md",
         "assertions/soft_assertions.md",
+        "assertions/custom_assertions.md",
         "assertions/object_assert.md",
         "assertions/boolean_assert.md",
         "assertions/number_assert.md",
@@ -48,7 +49,8 @@ nav = [
         "adr/0008-assertion-api-design.md",
         "adr/0009-ty-as-type-checker.md",
         "adr/0010-conversions-between-assertion-classes.md",
-        "adr/0011-soft-assertions.md"
+        "adr/0011-soft-assertions.md",
+        "adr/0012-custom-assertion-classes.md"
     ]},
 ]
 

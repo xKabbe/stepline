@@ -8,6 +8,8 @@ The generic checks work for every value. `assert_that` returns an `ObjectAssert`
 without a type-specific assertion class, for example `None` or instances of your own classes,
 and every type-specific class inherits these checks.
 
+For checks of your own on your own types, see [custom assertions](custom_assertions.md).
+
 All checks except `satisfies` come with their negation:
 
 | Check                                  | Passes if                                       |
@@ -56,6 +58,12 @@ instance of `int`, and a `datetime` is an instance of `date`:
 
 ```python
 assert_that(True).is_instance_of(int)  # passes
+```
+
+A union of types passes if the value is an instance of any of them:
+
+```python
+assert_that(user_id).is_instance_of(int | str)
 ```
 
 ## Custom conditions
