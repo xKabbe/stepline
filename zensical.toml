@@ -16,7 +16,7 @@ nav = [
     { "Assertions" = [
         "assertions/index.md",
         "assertions/soft_assertions.md",
-        "assertions/custom-assertions.md",
+        "assertions/custom_assertions.md",
         "assertions/object_assert.md",
         "assertions/boolean_assert.md",
         "assertions/number_assert.md",
