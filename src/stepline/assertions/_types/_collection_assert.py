@@ -640,6 +640,11 @@ class CollectionAssert[E](SizedAssert[Collection[E]]):
     # noinspection PyOverloads
     # noinspection PyMissingOrEmptyDocstring
     @overload
+    def element_at[A: ObjectAssert[Any]](self, index: int, *, using: type[A]) -> A: ...
+
+    # noinspection PyOverloads
+    # noinspection PyMissingOrEmptyDocstring
+    @overload
     def element_at(self, index: int, expected_type: type[bool]) -> BooleanAssert: ...
 
     # noinspection PyOverloads
