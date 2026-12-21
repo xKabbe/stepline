@@ -63,8 +63,8 @@ assert_that(price, using=MoneyAssert).has_currency("EUR").is_expensive()
   the assertion itself, typed as the class, so the chain goes on. A method that returns anything
   else raises a `TypeError` at the call, so a leftover `return self` or a `return False` does not
   go unnoticed.
-- **`fail_check(...)` reports a failure.** It takes `check`, `expected`, `found` and `details`
-  like `_fail`, and it is typed as `NoReturn`. It does not know the assertion, so it raises an
+- **`fail_check(...)` reports a failure.** It takes `check`, `expected`, `found`, `negated` and
+  `details` like `_fail`, and it is typed as `NoReturn`. It does not know the assertion, so it raises an
   internal exception. `@check` catches it and calls `_fail` with it, so the failure gets the
   description, the path of conversions and the usual message. The name avoids confusion with
   `pytest.fail`, which ends the test at once.
@@ -72,7 +72,9 @@ assert_that(price, using=MoneyAssert).has_currency("EUR").is_expensive()
   decorator, not by the method, so the frame of the method does not show up in pytest's output.
 - **`actual` is a public, read-only property** for the checked value, so a subclass does not need
   the private `_actual`. A property is not callable, so the wrapper of soft assertions skips it.
-- **`@check` and `fail_check` are the extension API.** `_fail` stays private.
+- **`@check` and `fail_check` are the extension API.** `_fail` stays private. Both are exported
+  from `stepline.assertions`, next to `ObjectAssert`, and not from `stepline`, which only exports
+  what every test needs.
 
 ### Binding the class to a type
 
@@ -90,22 +92,28 @@ assert_that(price, using=MoneyAssert).has_currency("EUR").is_expensive()
   the class from the argument, so the editor offers its checks and rejects typos. All other calls
   of `assert_that` stay unchanged.
 - **`value_at` and `element_at` accept `using=`, too,** as in
-  `value_at("price", using=MoneyAssert)`, so a custom class is available inside a chain.
+  `value_at("price", using=MoneyAssert)`, so a custom class is available inside a chain. The
+  expected type is left out, as the class already knows its type.
 - **`using=` checks its argument at runtime,** for projects without a type checker. A class that
   does not inherit `ObjectAssert` raises a `TypeError`.
 - **A value of the wrong type is a failed check,** as with `value_at`. If the bound type of the
   class does not match the value, the check `to be an instance of` fails with the usual message.
   Inside a soft assertions block, the failure is collected and the rest of the chain is skipped,
   as for a failed conversion. Types that `isinstance` cannot handle directly are checked by their
-  origin, such as `Callable` for `Callable[..., object]`, or by each member of a union.
+  origin, such as `Callable` for `Callable[..., object]`, and a union of classes is checked as a
+  whole. A type parameter, `Any` or a union with a generic member is not checked.
+- **`is_instance_of` and `is_not_instance_of` accept a union,** such as `int | str`. The check of
+  the value type uses `is_instance_of`, and a bound type such as `bytes | bytearray` is a union.
+  `isinstance` handles unions already, so only the annotation changes.
 
 ### Checking the class
 
 - **Every public method of a custom class must be a check.** `__init_subclass__` raises a
   `TypeError` when the class is defined, so a mistake shows up at import, even if no test uses
-  the class. Conversions marked with `_conversion`, properties and private methods are allowed.
+  the class. Properties, static methods, class methods and private methods are allowed. `@check`
+  records the methods it marks, so the check can tell them apart from other functions.
 - **The classes of stepline are exempt for now.** They do not use `@check` yet. Moving them to
-  `@check` is a separate refactoring.
+  `@check` is a separate refactoring, which must also allow conversions such as `as_url`.
 
 ## Alternatives
 
@@ -157,6 +165,9 @@ assert_that(price, using=MoneyAssert).has_currency("EUR").is_expensive()
     - A type checker cannot check that the value fits the class. Only the runtime check finds it.
     - Until the refactoring, custom classes and the classes of stepline are written in two
       different ways.
+    - PyCharm reads the method and not the type that `@check` gives it. It offers the custom
+      checks, but reports "Function doesn't return anything" from the second check of a chain
+      on, until the inspection is turned off.
 
 </div>
 
