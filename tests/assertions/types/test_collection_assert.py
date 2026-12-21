@@ -2,6 +2,8 @@
 
 from collections import deque
 from collections.abc import Callable, Collection, Mapping
+from dataclasses import dataclass
+from typing import assert_type
 
 import pytest
 
@@ -14,10 +16,33 @@ from stepline.assertions import (
     ObjectAssert,
     SizedAssert,
     StringAssert,
+    check,
+    fail_check,
 )
 from stepline.errors import AssertionFailedError
 
 ITEMS = [7, "apple", ["a", "b"], {"name": "pear"}, True, None]
+
+
+@dataclass(frozen=True)
+class Money:
+    """An amount of money, as a type of the tested project."""
+
+    amount: int
+    currency: str
+
+
+class MoneyAssert(ObjectAssert[Money]):
+    """Assertions for amounts of money, as a custom assertion class."""
+
+    @check
+    def is_expensive(self) -> None:
+        """Check that the amount is above 100."""
+        if self.actual.amount <= 100:
+            fail_check("to be expensive", details={"limit": 100})
+
+
+PRICES = [Money(150, "EUR"), "20 EUR"]
 
 
 def is_positive(number: int) -> bool:
@@ -1186,3 +1211,48 @@ def test_conversion_element_at_rejects_a_collection_without_indexes(actual: Coll
     """
     with pytest.raises(ValueError, match="collection must be a sequence, because only a sequence has indexes"):
         CollectionAssert(actual).element_at(0, object)
+
+
+def test_conversion_element_at_returns_the_class_given_with_using() -> None:
+    """With `using=`, the element gets the given class with the element, and the type checker knows the class."""
+    assertion = CollectionAssert(PRICES).element_at(0, using=MoneyAssert)
+
+    assert_type(assertion, MoneyAssert)
+    assert type(assertion) is MoneyAssert
+    assert assertion.actual is PRICES[0]
+    assertion.is_expensive()
+
+
+def test_conversion_element_at_with_using_describes_the_element_by_its_path() -> None:
+    """A failed custom check on the element names it by its path."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        CollectionAssert([Money(50, "EUR")], description="prices").element_at(-1, using=MoneyAssert).is_expensive()
+
+    assert error_info.value.failure.check == "to be expensive"
+    assert error_info.value.failure.description == "prices[-1]"
+
+
+def test_conversion_element_at_with_using_fails_for_an_element_of_another_type() -> None:
+    """An element of another type than the class is bound to fails as with `is_instance_of`, named by its path."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        CollectionAssert(PRICES, description="prices").element_at(1, using=MoneyAssert)
+
+    assert error_info.value.failure.check == "to be an instance of"
+    assert error_info.value.failure.actual == "20 EUR"
+    assert error_info.value.failure.expected is Money
+    assert error_info.value.failure.found is str
+    assert error_info.value.failure.description == "prices[1]"
+
+
+def test_conversion_element_at_with_using_fails_for_an_index_outside() -> None:
+    """An index outside the sequence fails before the class is created, as without `using=`."""
+    with pytest.raises(AssertionFailedError) as error_info:
+        CollectionAssert(PRICES).element_at(5, using=MoneyAssert)
+
+    assert error_info.value.failure.check == "to have an element at index 5"
+
+
+def test_conversion_element_at_with_using_rejects_what_is_not_an_assertion_class() -> None:
+    """`using=` raises a `TypeError` for a class that does not inherit `ObjectAssert`."""
+    with pytest.raises(TypeError, match="using must be a subclass of ObjectAssert"):
+        CollectionAssert(PRICES).element_at(0, using=Money)  # ty: ignore[invalid-argument-type]

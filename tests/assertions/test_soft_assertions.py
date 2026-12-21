@@ -3,11 +3,12 @@
 import inspect
 import os
 from collections.abc import Callable
+from dataclasses import dataclass
 
 import pytest
 
 from stepline import assert_that, soft_assertions
-from stepline.assertions import ObjectAssert, StringAssert, UrlAssert
+from stepline.assertions import ObjectAssert, StringAssert, UrlAssert, check, fail_check
 from stepline.errors import AssertionFailedError, SoftAssertionsFailedError
 
 
@@ -32,6 +33,24 @@ def _location(line: int) -> str:
         The location as "path:line", with the path relative to the current directory.
     """
     return f"{os.path.relpath(__file__)}:{line}"
+
+
+@dataclass(frozen=True)
+class Money:
+    """An amount of money, as a type of the tested project."""
+
+    amount: int
+    currency: str
+
+
+class MoneyAssert(ObjectAssert[Money]):
+    """Assertions for amounts of money, as a custom assertion class."""
+
+    @check
+    def is_expensive(self) -> None:
+        """Check that the amount is above 100."""
+        if self.actual.amount <= 100:
+            fail_check("to be expensive", details={"limit": 100})
 
 
 def test_block_without_failed_checks_raises_nothing() -> None:
@@ -129,6 +148,30 @@ def test_passed_checks_are_counted() -> None:
     assert error_info.value.checks == 5
 
 
+def test_failed_custom_checks_are_collected() -> None:
+    """Checks of a custom assertion class are collected and counted like the built-in ones."""
+    start = _line()
+
+    def run_block() -> None:
+        """Run the checks of the test inside a block of soft assertions."""
+        with soft_assertions():
+            assert_that(Money(50, "EUR"), using=MoneyAssert).is_expensive().is_not_none()
+            assert_that(Money(20, "EUR"), using=MoneyAssert).is_expensive()
+
+    with pytest.raises(SoftAssertionsFailedError) as error_info:
+        run_block()
+
+    assert [collected.failure.check for collected in error_info.value.failures] == [
+        "to be expensive",
+        "to be expensive",
+    ]
+    assert [collected.location for collected in error_info.value.failures] == [
+        _location(start + 5),
+        _location(start + 6),
+    ]
+    assert error_info.value.checks == 3
+
+
 def test_check_that_calls_another_check_counts_once() -> None:
     """A check that runs another check inside, as `value_at` runs `contains_key`, is counted and collected once."""
 
@@ -183,6 +226,26 @@ def test_checks_keep_their_name_and_docstring() -> None:
             "to be a URL",
             id="as-url",
         ),
+        pytest.param(
+            lambda: assert_that("150 EUR", using=MoneyAssert).is_expensive(),
+            "to be an instance of",
+            id="using-with-a-value-of-another-type",
+        ),
+        pytest.param(
+            lambda: assert_that({"total": "150 EUR"}).value_at("total", using=MoneyAssert).is_expensive(),
+            "to be an instance of",
+            id="value-at-using-with-a-value-of-another-type",
+        ),
+        pytest.param(
+            lambda: assert_that({}).value_at("total", using=MoneyAssert).is_expensive(),
+            "to contain the key",
+            id="value-at-using-with-a-missing-key",
+        ),
+        pytest.param(
+            lambda: assert_that(["150 EUR"]).element_at(0, using=MoneyAssert).is_expensive(),
+            "to be an instance of",
+            id="element-at-using-with-an-element-of-another-type",
+        ),
     ],
 )
 def test_failed_conversion_skips_the_rest_of_its_chain(convert: Callable[[], object], check: str) -> None:
@@ -212,6 +275,9 @@ def test_failed_conversion_skips_the_rest_of_its_chain(convert: Callable[[], obj
         pytest.param(lambda: assert_that({}).value_at("email", str), StringAssert, id="value-at"),
         pytest.param(lambda: assert_that([]).element_at(0, object), ObjectAssert, id="element-at-with-object"),
         pytest.param(lambda: assert_that("not a url").as_url(), UrlAssert, id="as-url"),
+        pytest.param(lambda: assert_that("150 EUR", using=MoneyAssert), MoneyAssert, id="using"),
+        pytest.param(lambda: assert_that({}).value_at("total", using=MoneyAssert), MoneyAssert, id="value-at-using"),
+        pytest.param(lambda: assert_that([]).element_at(0, using=MoneyAssert), MoneyAssert, id="element-at-using"),
     ],
 )
 def test_failed_conversion_returns_the_class_it_would_have_returned(

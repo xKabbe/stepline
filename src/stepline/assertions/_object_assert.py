@@ -117,7 +117,7 @@ def _wrap_checks(cls: type[ObjectAssert[Any]]) -> None:
         cls: The assertion class whose checks to wrap.
     """
     for name, value in list(cls.__dict__.items()):
-        if not name.startswith("_") and callable(value):
+        if not name.startswith("_") and inspect.isfunction(value):
             setattr(cls, name, _collect_failures(value))
 
 
@@ -136,24 +136,18 @@ def _bound_type_of(cls: type[ObjectAssert[Any]]) -> object:
 
     Returns:
         The bound type: a class, a type parameter, or a type expression such as `Collection[E]` or `bytes | bytearray`.
-
-    Raises:
-        AssertionError: Never, as every assertion class has a base that is an assertion class.
     """
-    for base in types.get_original_bases(cls):
-        origin = typing.get_origin(base) or base
+    bases = ((base, typing.get_origin(base) or base) for base in types.get_original_bases(cls))
+    base, origin = next(
+        (base, origin) for base, origin in bases if isinstance(origin, type) and issubclass(origin, ObjectAssert)
+    )
 
-        if not (isinstance(origin, type) and issubclass(origin, ObjectAssert)):
-            continue
+    bound_type = origin._bound_type
 
-        bound_type = origin._bound_type
+    if bound_type in origin.__type_params__:
+        return typing.get_args(base)[origin.__type_params__.index(bound_type)]
 
-        if bound_type in origin.__type_params__:
-            return typing.get_args(base)[origin.__type_params__.index(bound_type)]
-
-        return bound_type
-
-    raise AssertionError("unreachable")
+    return bound_type
 
 
 def _check_public_methods(cls: type[ObjectAssert[Any]]) -> None:
