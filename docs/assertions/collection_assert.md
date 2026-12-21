@@ -107,6 +107,13 @@ last element. The type works as for [`value_at`](mapping_assert.md#values-under-
 your editor which checks the element offers and is checked with `isinstance`. Use `object` for
 an element of any type.
 
+A [custom assertion class](custom_assertions.md) works as for `value_at`, with `using=`
+instead of the type:
+
+```python
+assert_that(order.prices).element_at(0, using=MoneyAssert).is_expensive()
+```
+
 The element is named by its path, also after `value_at`. An index outside the sequence fails and
 names the length, without repeating the elements:
 

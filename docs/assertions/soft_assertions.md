@@ -78,17 +78,21 @@ Both checks fail for `["guest"]`, and the message lists both, with the same line
 
 A failed [conversion](index.md#converting-to-another-view) is different. If `value_at`,
 `element_at` or `as_url` fails, there is no value left to check. The rest of its chain is
-                                                                                 skipped: those checks neither run nor count, and the next line of the block runs as usual:
+skipped: those checks neither run nor count, and the next line of the block runs as usual:
 
 ```python
 with soft_assertions():
     checked = assert_that(response.json(), description="response")
-checked.value_at("payment", dict).value_at("method", str).is_equal_to("card")
-checked.value_at("total", float).is_positive()
+    checked.value_at("payment", dict).value_at("method", str).is_equal_to("card")
+    checked.value_at("total", float).is_positive()
 ```
 
 If `payment` has no `method`, the block reports the missing key, skips `is_equal_to` and still
 checks the total.
+
+Checks of a [custom assertion class](custom_assertions.md) are collected the same way, without
+extra code. A value of the wrong type for `using=` counts as a failed conversion and skips the
+rest of its chain.
 
 ## Helpers and nested blocks
 

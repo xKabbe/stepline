@@ -51,6 +51,10 @@ Every assertion class also has the [generic checks](object_assert.md), such as
 mappings also share the [length checks](sized_assert.md), such as `is_empty()` and
 `has_length()`.
 
+For your own types, write an assertion class with checks of your own and pass it with
+`using=`, as in `assert_that(order.total, using=MoneyAssert)`. See
+[custom assertions](custom_assertions.md).
+
 ## Converting to another view
 
 Some values are better checked in another form than their type suggests. A URL, for example,
@@ -76,7 +80,8 @@ type first.
 
 A conversion whose result depends on the value, such as `value_at()` or `element_at()`, takes
 the expected type as an argument. It is checked at runtime and tells your editor which checks
-are available.
+are available. For a [custom assertion class](custom_assertions.md), pass the class with
+`using=` instead of the type.
 
 ## Describing the value
 

@@ -101,6 +101,13 @@ the type must be a class such as `int`, `str`, `dict` or `list`. Use `object` fo
 type. The assertion class still follows the value itself, so `True` gets the boolean checks even
 with `int` as the type.
 
+For a [custom assertion class](custom_assertions.md), pass the class with `using=` instead of
+the type. The value is then checked against the type the class is bound to:
+
+```python
+assert_that(response, description="order").value_at("total", using=MoneyAssert).has_currency("EUR")
+```
+
 The value is named by its path in failure messages, built on the description of the mapping:
 
 ```text

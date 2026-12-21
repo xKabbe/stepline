@@ -90,7 +90,7 @@ assert_that(price, using=MoneyAssert).has_currency("EUR").is_expensive()
   the class from the argument, so the editor offers its checks and rejects typos. All other calls
   of `assert_that` stay unchanged.
 - **`value_at` and `element_at` accept `using=`, too,** as in
-  `value_at("price", Money, using=MoneyAssert)`, so a custom class is available inside a chain.
+  `value_at("price", using=MoneyAssert)`, so a custom class is available inside a chain.
 - **`using=` checks its argument at runtime,** for projects without a type checker. A class that
   does not inherit `ObjectAssert` raises a `TypeError`.
 - **A value of the wrong type is a failed check,** as with `value_at`. If the bound type of the
