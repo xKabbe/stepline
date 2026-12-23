@@ -154,6 +154,9 @@ def build_timings(
     Count, average and slowest run are shown for laps that ran more than once. The shares of the laps refer to the
     call, the others to the whole test, so every level adds up to 100 %.
 
+    Ranges that lie in the file of the test follow the lap in its line. Ranges with other files get a line of their
+    own below the lap, one per range, so that long paths do not widen the columns.
+
     The pieces carry colors: laps by their share, red from 50 % and yellow from 25 %, else green. Setup and teardown
     are red from 50 % of the test, as a slow fixture, and stay calm otherwise. "untimed", the branches and labels are
     dimmed, so that the durations stand out.
@@ -173,7 +176,8 @@ def build_timings(
     total = setup + call + teardown
     untimed = max(call - sum(lap.total for lap in laps), 0)
 
-    lap_rows = [_lap_row(lap, call=call, test_file=test_file, root=root) for lap in _by_duration(laps)]
+    sorted_laps = _by_duration(laps)
+    lap_rows = [_lap_row(lap, call=call, test_file=test_file, root=root) for lap in sorted_laps]
     lap_rows.append(_untimed_row(untimed, call=call))
 
     phase_rows = [
@@ -189,9 +193,10 @@ def build_timings(
         [("├─ ", _DIM), *phase_lines[0]],
         [("├─ ", _DIM), *phase_lines[1]],
     ]
-    lines.extend(
-        [("│  ", _DIM), (f"{_branch(index, len(lap_lines))} ", _DIM), *line] for index, line in enumerate(lap_lines)
-    )
+    for index, line in enumerate(lap_lines):
+        lines.append([("│  ", _DIM), (f"{_branch(index, len(lap_lines))} ", _DIM), *line])
+        if index < len(sorted_laps):
+            lines.extend(_range_lines(sorted_laps[index], test_file=test_file, root=root))
     lines.append([("╰─ ", _DIM), *phase_lines[2]])
     return lines
 
@@ -295,7 +300,42 @@ def _lap_row(lap: LapSummary, *, call: int, test_file: str, root: Path) -> _Row:
         [(f"{lap.count}\N{MULTIPLICATION SIGN}", ("purple",))] if repeated else [],
         _labeled("avg", format_duration(lap.average)) if repeated else [],
         _labeled("max", format_duration(lap.slowest)) if repeated else [],
-        _range_segments(lap.ranges, test_file=test_file, root=root),
+        _range_segments(lap.ranges, test_file=test_file, root=root) if _in_file(lap, test_file) else [],
+    ]
+
+
+def _in_file(lap: LapSummary, test_file: str) -> bool:
+    """
+    Return whether every range of a lap lies in the file of the test, so that its lines are enough.
+
+    Args:
+        lap: The lap, added up by name.
+        test_file: The file of the test.
+
+    Returns:
+        Whether both ends of every range are in the file of the test.
+    """
+    return all(start.file == test_file and end.file == test_file for start, end in lap.ranges)
+
+
+def _range_lines(lap: LapSummary, *, test_file: str, root: Path) -> list[Line]:
+    """
+    Build the lines below a lap for its ranges with other files, one per range.
+
+    Args:
+        lap: The lap, added up by name.
+        test_file: The file of the test.
+        root: The root of the project, which paths are shown relative to.
+
+    Returns:
+        One line per range, indented below the name of the lap, or no lines if every range lies in the file of the
+        test, as those follow the lap in its own line.
+    """
+    if _in_file(lap, test_file):
+        return []
+
+    return [
+        [("│  │    ", _DIM), *_range_segments([lap_range], test_file=test_file, root=root)] for lap_range in lap.ranges
     ]
 
 
