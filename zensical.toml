@@ -34,7 +34,10 @@ nav = [
     { "Steps" = "steps/index.md"},
     { "Metadata" = "metadata/index.md"},
     { "Log" = "log/index.md"},
-    { "Performance" = "performance/index.md"},
+    { "Performance" = [
+        "performance/index.md",
+        "performance/laps.md",
+    ]},
     { "Plugin" = "plugin/index.md"},
     { "CLI" = "cli/index.md"},
     { "Architecture decisions" = [
@@ -50,7 +53,8 @@ nav = [
         "adr/0009-ty-as-type-checker.md",
         "adr/0010-conversions-between-assertion-classes.md",
         "adr/0011-soft-assertions.md",
-        "adr/0012-custom-assertion-classes.md"
+        "adr/0012-custom-assertion-classes.md",
+        "adr/0013-laps.md",
     ]},
 ]
 

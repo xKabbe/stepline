@@ -30,6 +30,7 @@ that made it necessary, what was decided, and what follows from it.
 | [0010](0010-conversions-between-assertion-classes.md) | Conversions Between Assertion Classes | Accepted |
 | [0011](0011-soft-assertions.md) | Soft Assertions | Accepted |
 | [0012](0012-custom-assertion-classes.md) | Custom Assertion Classes | Accepted |
+| [0013](0013-laps.md) | Laps | Accepted |
 
 ## Lifecycle
 

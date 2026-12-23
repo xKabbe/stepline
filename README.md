@@ -52,7 +52,7 @@ steps that show what a test does, typed assertions that say what went wrong, and
 | 👣 | **Steps**: structure tests into named steps, as a context manager or decorator            | 🚧 planned   |
 | 🏷️ | **Test metadata**: decorators for descriptions and issue links, plus a spec export        | 🚧 planned   |
 | 📜 | **Console output**: modern, rich-based logging of steps and results                       | 🚧 planned   |
-| ⏱️  | **Performance**: measure and check how long steps and tests take                          | 🚧 planned   |
+| ⏱️  | **Performance**: laps show where a slow test spends its time, more is planned            | 🚧 partly    |
 
 ## At a glance
 
@@ -182,6 +182,39 @@ total: expected Money(amount=50, currency='EUR') to be expensive
 ```
 
 Your editor offers the custom checks after `using=`, and they work inside soft assertions, too.
+
+</details>
+
+<details>
+<summary><b>⏱️ Laps</b>: see where a slow test spends its time</summary>
+<br>
+
+Set `lap()` like a log statement, run the test, and read the summary at the end of the run:
+
+```python
+from stepline.performance import lap
+
+
+def test_checkout(shop, customers):
+    for customer in customers:
+        order = shop.checkout(customer)
+        lap("checkout")
+        shop.delete_orders(customer)
+        lap("cleanup")
+```
+
+```text
+============================== stepline timings ===============================
+tests/test_shop.py::test_checkout  1.21 s
+├─ setup     301 ms  25 %  ███▉
+├─ call      810 ms  67 %  ██████████▋
+│  ├─ cleanup   682 ms  84 %  █████████████▍    8×  avg 85 ms  max 120 ms  lines 7 → 9
+│  ├─ checkout  127 ms  16 %  ██▌               8×  avg 16 ms  max  18 ms  lines 4 → 7, 9 → 7
+│  ╰─ untimed     1 ms  <1 %
+╰─ teardown  101 ms   8 %  █▎
+```
+
+No option to turn on, and nothing is measured in tests without laps.
 
 </details>
 

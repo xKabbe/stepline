@@ -4,6 +4,7 @@ from datetime import date
 
 import pytest
 
+from stepline._pytest.timings import TimingsPlugin
 from stepline._render.header import build_header
 
 
@@ -20,6 +21,16 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         type="bool",
         default=True,
     )
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """
+    Register the parts of the plugin that keep state during a run.
+
+    Args:
+        config: The pytest configuration object.
+    """
+    config.pluginmanager.register(TimingsPlugin(), "stepline-timings")
 
 
 def pytest_report_header(config: pytest.Config) -> list[str]:
