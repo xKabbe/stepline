@@ -52,11 +52,12 @@ doing, **where** it stopped, and **why** it failed. Plain pytest gives you a tra
 
     Modern, rich-based output of steps and results, readable in your terminal and in CI logs.
 
--   :lucide-timer:{ .lg .middle } __Performance__
+-   :lucide-timer:{ .lg .middle } [__Performance__](performance/index.md){ .card-link }
 
     ---
 
-    Measure how long steps and tests take, and check them against limits.
+    See where a slow test spends its time with `lap(...)`. Limits for steps
+    and tests are planned.
 
 -   :lucide-puzzle:{ .lg .middle } __pytest plugin__
 
@@ -96,6 +97,8 @@ flowchart LR
       the failed checks of a block and report them together at its end.
     - **custom assertions** with [`@check`](assertions/custom_assertions.md), for checks of
       your own on your own types, with the same failure messages.
+    - **laps** with [`lap()`](performance/laps.md), which show where a slow test spends its
+      time in a summary at the end of the run.
 
     Steps, metadata and the rest follow in the next releases. See the [changelog] for what
     changed in each version.
