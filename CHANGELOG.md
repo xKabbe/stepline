@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.2.0](https://github.com/xKabbe/stepline/compare/v0.1.0...v0.2.0) (2026-12-23)
+
+
+### Features
+
+* **assertions:** add bytes assertions ([0731551](https://github.com/xKabbe/stepline/commit/07315513f7b1a356fe2962a1146560ab3f0f8baa))
+* **assertions:** add callable assertions ([c9386b4](https://github.com/xKabbe/stepline/commit/c9386b417659a13c58f0fc08e8f27e4b896b3cd7))
+* **assertions:** add collection assertions ([557599f](https://github.com/xKabbe/stepline/commit/557599fac8a86aa523729ce1ba66c59009dabbcc))
+* **assertions:** add date assertions ([d1f07dd](https://github.com/xKabbe/stepline/commit/d1f07dd621f2fb4bb0901d23a68a576b82ff8f4d))
+* **assertions:** add element assertions for sequence items ([e6bcced](https://github.com/xKabbe/stepline/commit/e6bcced7c5e8c458b6ace5a4b03f6769136583df))
+* **assertions:** add exception assertions ([255c0d3](https://github.com/xKabbe/stepline/commit/255c0d3016c811c6b725ba1d4e13b24029541ec7))
+* **assertions:** add mapping assertions ([54f0a55](https://github.com/xKabbe/stepline/commit/54f0a5583f38ec83a1a2325c9fe7148b40fe57ee))
+* **assertions:** add path assertions ([edb8d46](https://github.com/xKabbe/stepline/commit/edb8d46d42caed746a3801fe6854e148372d06b9))
+* **assertions:** add soft assertions ([d2da525](https://github.com/xKabbe/stepline/commit/d2da5259214f25829fb64f81a885c01e4a52ae09))
+* **assertions:** add string assertions ([cbfe262](https://github.com/xKabbe/stepline/commit/cbfe2625a16eba90d203ecee3be142aea313610c))
+* **assertions:** add url assertions ([5472879](https://github.com/xKabbe/stepline/commit/547287988606edcab725fbf268265488f952cd4a))
+* **assertions:** register custom types for assertions ([48f0d8c](https://github.com/xKabbe/stepline/commit/48f0d8c619fd0b02cd176265f6389cd5b6e7c41f))
+* **assertions:** show exceptions by their type in the failure headline ([7079475](https://github.com/xKabbe/stepline/commit/70794752c5eb60999d5bf06c8919d6101c965869))
+* **assertions:** value assertions for mapping entries ([39e4b3b](https://github.com/xKabbe/stepline/commit/39e4b3b5e9bc985aa2386a91f3d7ff3685a37277))
+* **performance:** show where a test spends its time ([c2553b6](https://github.com/xKabbe/stepline/commit/c2553b6c7acfca7d8dd2028e4d0c0cdf05d73a82))
+
 ## [0.1.0](https://github.com/xKabbe/stepline/compare/v0.0.2...v0.1.0) (2026-12-02)
 
 
