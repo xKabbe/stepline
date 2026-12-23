@@ -11,8 +11,29 @@ _PARTIAL_BLOCKS = ("", "▏", "▎", "▍", "▌", "▋", "▊", "▉")
 _BAR_WIDTH = 16
 """The length of a bar for 100 %, in characters."""
 
-type _Row = tuple[str, ...]
+type Markup = tuple[str, ...]
+"""The names of the colors and styles of a piece of text, as pytest's terminal writer knows them, such as `red`."""
+
+type Segment = tuple[str, Markup]
+"""A piece of text with its colors and styles."""
+
+type Line = list[Segment]
+"""One line of the output, made of pieces with their own colors and styles."""
+
+type _Cell = list[Segment]
+"""The text of one column of a line, in pieces with their own colors and styles."""
+
+type _Row = list[_Cell]
 """The cells of one line of the tree, before they are aligned in columns."""
+
+_PLAIN: Markup = ()
+_DIM: Markup = ("light",)
+
+_HIGH_SHARE = 50
+"""The share in percent from which a lap, a setup or a teardown is shown in red."""
+
+_MEDIUM_SHARE = 25
+"""The share in percent from which a lap is shown in yellow."""
 
 
 def format_duration(nanoseconds: int) -> str:
@@ -88,7 +109,7 @@ def format_ranges(ranges: Sequence[tuple[Location, Location]], *, test_file: str
     """
     Format the parts of the code that a lap measured, from its previous mark to the lap.
 
-    If every range lies in the file of the test, only the lines are shown, as `lines 80 → 86, 91 → 86`. Otherwise
+    If every range lies in the file of the test, only the lines are shown, as `lines 80 → 86, 91 → 86`. Otherwise,
     every range names its files, so that no number is left without a file: once for a range within one file, as
     `helpers/shop.py:57 → 59`, and at both ends for a range across files.
 
@@ -100,10 +121,20 @@ def format_ranges(ranges: Sequence[tuple[Location, Location]], *, test_file: str
     Returns:
         The ranges, separated by commas.
     """
-    if all(start.file == test_file and end.file == test_file for start, end in ranges):
-        return "lines " + ", ".join(f"{start.line} → {end.line}" for start, end in ranges)
+    return plain(_range_segments(ranges, test_file=test_file, root=root))
 
-    return ", ".join(_format_range(start, end, root=root) for start, end in ranges)
+
+def plain(line: Line) -> str:
+    """
+    Return the text of a line without its colors and styles.
+
+    Args:
+        line: The pieces of the line.
+
+    Returns:
+        The text of all pieces together.
+    """
+    return "".join(text for text, _markup in line)
 
 
 def build_timings(
@@ -115,13 +146,17 @@ def build_timings(
     laps: Sequence[LapSummary],
     test_file: str,
     root: Path,
-) -> list[str]:
+) -> list[Line]:
     """
     Build the tree of the timings of a test: its setup, call and teardown, and the laps inside the call.
 
     Laps are sorted by their total duration, followed by "untimed" for the part of the call that no lap covers.
     Count, average and slowest run are shown for laps that ran more than once. The shares of the laps refer to the
     call, the others to the whole test, so every level adds up to 100 %.
+
+    The pieces carry colors: laps by their share, red from 50 % and yellow from 25 %, else green. Setup and teardown
+    are red from 50 % of the test, as a slow fixture, and stay calm otherwise. "untimed", the branches and labels are
+    dimmed, so that the durations stand out.
 
     Args:
         nodeid: The id of the test, shown in the first line.
@@ -133,38 +168,32 @@ def build_timings(
         root: The root of the project, which paths are shown relative to.
 
     Returns:
-        The lines of the tree, without a trailing empty line.
+        The lines of the tree, each in pieces with their colors and styles.
     """
     total = setup + call + teardown
     untimed = max(call - sum(lap.total for lap in laps), 0)
 
     lap_rows = [_lap_row(lap, call=call, test_file=test_file, root=root) for lap in _by_duration(laps)]
-    lap_rows.append(_phase_row("untimed", untimed, whole=call))
+    lap_rows.append(_untimed_row(untimed, call=call))
 
-    phase_lines = _align([_phase_row(name, duration, whole=total) for name, duration in _phases(setup, call, teardown)])
+    phase_rows = [
+        _phase_row("setup", setup, whole=total, warn=True),
+        _phase_row("call", call, whole=total, warn=False),
+        _phase_row("teardown", teardown, whole=total, warn=True),
+    ]
+    phase_lines = _align(phase_rows)
     lap_lines = _align(lap_rows)
 
-    lines = [f"{nodeid}  {format_duration(total)}"]
-    lines.append(f"├─ {phase_lines[0]}")
-    lines.append(f"├─ {phase_lines[1]}")
-    lines.extend(f"│  {_branch(index, len(lap_lines))} {line}" for index, line in enumerate(lap_lines))
-    lines.append(f"╰─ {phase_lines[2]}")
+    lines: list[Line] = [
+        [(nodeid, ("bold",)), ("  ", _PLAIN), (format_duration(total), ("bold",))],
+        [("├─ ", _DIM), *phase_lines[0]],
+        [("├─ ", _DIM), *phase_lines[1]],
+    ]
+    lines.extend(
+        [("│  ", _DIM), (f"{_branch(index, len(lap_lines))} ", _DIM), *line] for index, line in enumerate(lap_lines)
+    )
+    lines.append([("╰─ ", _DIM), *phase_lines[2]])
     return lines
-
-
-def _phases(setup: int, call: int, teardown: int) -> list[tuple[str, int]]:
-    """
-    Return the phases of a test with their durations, in the order they run.
-
-    Args:
-        setup: The duration of the setup.
-        call: The duration of the call.
-        teardown: The duration of the teardown.
-
-    Returns:
-        The name and the duration of each phase.
-    """
-    return [("setup", setup), ("call", call), ("teardown", teardown)]
 
 
 def _by_duration(laps: Sequence[LapSummary]) -> list[LapSummary]:
@@ -180,19 +209,66 @@ def _by_duration(laps: Sequence[LapSummary]) -> list[LapSummary]:
     return sorted(laps, key=lambda lap: lap.total, reverse=True)
 
 
-def _phase_row(name: str, duration: int, *, whole: int) -> _Row:
+def _share_markup(part: int, whole: int) -> Markup:
     """
-    Build the cells of a line without count, average, slowest run and ranges.
+    Return the color of a lap by its share: red from 50 %, yellow from 25 %, else green.
 
     Args:
-        name: The name of the line, such as "setup" or "untimed".
-        duration: The duration of the line.
-        whole: The duration that the share refers to.
+        part: The duration of the lap.
+        whole: The duration of the call.
+
+    Returns:
+        The color for the duration, the share and the bar of the lap.
+    """
+    share = part * 100 / whole if whole > 0 else 0
+    if share >= _HIGH_SHARE:
+        return ("red",)
+    if share >= _MEDIUM_SHARE:
+        return ("yellow",)
+    return ("green",)
+
+
+def _phase_row(name: str, duration: int, *, whole: int, warn: bool) -> _Row:
+    """
+    Build the cells of the line of setup, call or teardown.
+
+    Args:
+        name: The name of the phase.
+        duration: The duration of the phase.
+        whole: The duration of the test, which the share refers to.
+        warn: Whether a share from 50 % is shown in red, as for a slow setup or teardown.
 
     Returns:
         The cells of the line.
     """
-    return (name, format_duration(duration), format_share(duration, whole), format_bar(duration, whole))
+    slow = warn and whole > 0 and duration * 100 / whole >= _HIGH_SHARE
+    markup: Markup = ("red",) if slow else _PLAIN
+
+    return [
+        [(name, ("cyan",))],
+        [(format_duration(duration), markup)],
+        [(format_share(duration, whole), markup if slow else _DIM)],
+        [(format_bar(duration, whole), markup if slow else ("blue",))],
+    ]
+
+
+def _untimed_row(untimed: int, *, call: int) -> _Row:
+    """
+    Build the cells of the line for the part of the call that no lap covers, dimmed, as it is not a lap.
+
+    Args:
+        untimed: The duration that no lap covers.
+        call: The duration of the call, which the share refers to.
+
+    Returns:
+        The cells of the line.
+    """
+    return [
+        [("untimed", _DIM)],
+        [(format_duration(untimed), _DIM)],
+        [(format_share(untimed, call), _DIM)],
+        [(format_bar(untimed, call), _DIM)],
+    ]
 
 
 def _lap_row(lap: LapSummary, *, call: int, test_file: str, root: Path) -> _Row:
@@ -208,23 +284,85 @@ def _lap_row(lap: LapSummary, *, call: int, test_file: str, root: Path) -> _Row:
     Returns:
         The cells of the line, with empty cells for count, average and slowest run if the lap ran once.
     """
+    markup = _share_markup(lap.total, call)
     repeated = lap.count > 1
 
-    return (
-        *_phase_row(lap.name, lap.total, whole=call),
-        f"{lap.count}\N{MULTIPLICATION SIGN}" if repeated else "",
-        f"avg {format_duration(lap.average)}" if repeated else "",
-        f"max {format_duration(lap.slowest)}" if repeated else "",
-        format_ranges(lap.ranges, test_file=test_file, root=root),
-    )
+    return [
+        [(lap.name, _PLAIN)],
+        [(format_duration(lap.total), markup)],
+        [(format_share(lap.total, call), markup)],
+        [(format_bar(lap.total, call), markup)],
+        [(f"{lap.count}\N{MULTIPLICATION SIGN}", ("purple",))] if repeated else [],
+        _labeled("avg", format_duration(lap.average)) if repeated else [],
+        _labeled("max", format_duration(lap.slowest)) if repeated else [],
+        _range_segments(lap.ranges, test_file=test_file, root=root),
+    ]
 
 
-def _align(rows: Sequence[_Row]) -> list[str]:
+def _labeled(label: str, value: str) -> _Cell:
     """
-    Align the cells of lines in columns, the names and bars to the left and the numbers to the right.
+    Build a cell with a dimmed label in front of its value, such as "avg 89 ms".
 
-    Rows may have fewer cells than others, such as "untimed" without ranges. Their missing cells are left out at the
-    end of the line, so that no line ends with spaces.
+    Args:
+        label: The label, such as "avg".
+        value: The value after the label.
+
+    Returns:
+        The pieces of the cell.
+    """
+    return [(f"{label} ", _DIM), (value, _PLAIN)]
+
+
+def _range_segments(ranges: Sequence[tuple[Location, Location]], *, test_file: str, root: Path) -> _Cell:
+    """
+    Build the pieces of the ranges of a lap, with the line numbers in cyan and the rest dimmed.
+
+    Args:
+        ranges: The pairs of start and end of the lap, in the order they first occurred.
+        test_file: The file of the test, whose lines need no file name.
+        root: The root of the project, which paths are shown relative to.
+
+    Returns:
+        The pieces of the ranges, separated by commas.
+    """
+    short = all(start.file == test_file and end.file == test_file for start, end in ranges)
+
+    segments: _Cell = [("lines ", _DIM)] if short else []
+    for index, (start, end) in enumerate(ranges):
+        if index > 0:
+            segments.append((", ", _DIM))
+        if short:
+            segments.extend([(str(start.line), ("cyan",)), (" → ", _DIM), (str(end.line), ("cyan",))])
+        elif start.file == end.file:
+            segments.extend(_place(start, root=root))
+            segments.extend([(" → ", _DIM), (str(end.line), ("cyan",))])
+        else:
+            segments.extend(_place(start, root=root))
+            segments.append((" → ", _DIM))
+            segments.extend(_place(end, root=root))
+    return segments
+
+
+def _place(location: Location, *, root: Path) -> _Cell:
+    """
+    Build the pieces of a place in a file, such as `helpers/shop.py:57`.
+
+    Args:
+        location: The place.
+        root: The root of the project, which the path is shown relative to.
+
+    Returns:
+        The dimmed path with its colon, and the line in cyan.
+    """
+    return [(f"{_relative(location.file, root)}:", _DIM), (str(location.line), ("cyan",))]
+
+
+def _align(rows: Sequence[_Row]) -> list[Line]:
+    """
+    Align the cells of lines in columns: names, bars and ranges to the left, numbers to the right.
+
+    A label in front of a number, such as "avg", stays at the left of its cell, so that the labels form a column as
+    well. Missing cells at the end of a row are left out, so that no line ends with spaces.
 
     Args:
         rows: The cells of each line.
@@ -233,51 +371,61 @@ def _align(rows: Sequence[_Row]) -> list[str]:
         The aligned lines.
     """
     columns = max(len(row) for row in rows)
-    widths = [max((len(row[column]) for row in rows if column < len(row)), default=0) for column in range(columns)]
+    widths = [max((_width(row[column]) for row in rows if column < len(row)), default=0) for column in range(columns)]
+    widths[_BAR_COLUMN] = max(widths[_BAR_COLUMN], _BAR_WIDTH) if columns > _BAR_COLUMN else 0
 
-    lines = []
+    lines: list[Line] = []
     for row in rows:
-        cells = [_pad(cell, width=widths[column], column=column) for column, cell in enumerate(row)]
-        lines.append("  ".join(cells).rstrip())
+        last = max((column for column, cell in enumerate(row) if _width(cell) > 0), default=0)
+        line: Line = []
+        for column, cell in enumerate(row[: last + 1]):
+            if column > 0:
+                line.append(("  ", _PLAIN))
+            line.extend(_pad(cell, width=widths[column], column=column, last=column == last))
+        lines.append(line)
     return lines
 
 
-def _pad(cell: str, *, width: int, column: int) -> str:
+_BAR_COLUMN = 3
+"""The position of the bar in a row, which is padded to the full width of a bar."""
+
+_LEFT_COLUMNS = frozenset({0, _BAR_COLUMN, 7})
+"""The positions of the cells that are aligned to the left: the name, the bar and the ranges."""
+
+
+def _width(cell: _Cell) -> int:
+    """
+    Return the length of the text of a cell.
+
+    Args:
+        cell: The pieces of the cell.
+
+    Returns:
+        The number of characters.
+    """
+    return sum(len(text) for text, _markup in cell)
+
+
+def _pad(cell: _Cell, *, width: int, column: int, last: bool) -> _Cell:
     """
     Pad a cell to the width of its column.
 
     Args:
-        cell: The text of the cell.
+        cell: The pieces of the cell.
         width: The width of the column.
-        column: The position of the column. The name, the bar and the ranges are aligned to the left, everything else
-            to the right.
+        column: The position of the column.
+        last: Whether the cell is the last of its line, which needs no padding on the right.
 
     Returns:
-        The padded cell.
+        The pieces of the cell with spaces before or after them.
     """
-    bar_width = max(width, _BAR_WIDTH)
-    if column == 3:
-        return cell.ljust(bar_width)
-    if column in {0, 7}:
-        return cell.ljust(width)
-    return _pad_number(cell, width=width)
+    padding = (" " * (width - _width(cell)), _PLAIN)
 
-
-def _pad_number(cell: str, *, width: int) -> str:
-    """
-    Pad a cell with a number to the right, with its label such as "avg" kept at the left.
-
-    Args:
-        cell: The text of the cell, such as `205 ms` or `avg 89 ms`.
-        width: The width of the column.
-
-    Returns:
-        The padded cell, such as `avg  9 ms` for a column whose widest cell is `avg 89 ms`.
-    """
-    label, separator, number = cell.partition(" ")
-    if label in {"avg", "max"}:
-        return f"{label}{separator}{number.rjust(width - len(label) - 1)}"
-    return cell.rjust(width)
+    if column in _LEFT_COLUMNS:
+        return cell if last else [*cell, padding]
+    if len(cell) == 2 and cell[0][1] == _DIM:
+        return [cell[0], padding, cell[1]]
+    return [padding, *cell]
 
 
 def _branch(index: int, count: int) -> str:
@@ -292,24 +440,6 @@ def _branch(index: int, count: int) -> str:
         `╰─` for the last line, else `├─`.
     """
     return "╰─" if index == count - 1 else "├─"
-
-
-def _format_range(start: Location, end: Location, *, root: Path) -> str:
-    """
-    Format one range with its files, once for a range within one file and at both ends otherwise.
-
-    Args:
-        start: The previous mark of the lap.
-        end: The place of the lap.
-        root: The root of the project, which paths are shown relative to.
-
-    Returns:
-        The range, such as `helpers/shop.py:57 → 59` or `test_checkout.py:88 → helpers/shop.py:57`.
-    """
-    if start.file == end.file:
-        return f"{_relative(start.file, root)}:{start.line} → {end.line}"
-
-    return f"{_relative(start.file, root)}:{start.line} → {_relative(end.file, root)}:{end.line}"
 
 
 def _relative(file: str, root: Path) -> str:

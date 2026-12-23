@@ -132,7 +132,9 @@ class TimingsPlugin:
                 root=terminalreporter.config.rootpath,
             )
             for line in lines:
-                terminalreporter.write_line(line)
+                for text, markup in line:
+                    terminalreporter.write(text, **dict.fromkeys(markup, True))
+                terminalreporter.line("")
 
 
 def _nanoseconds(seconds: float) -> int:
